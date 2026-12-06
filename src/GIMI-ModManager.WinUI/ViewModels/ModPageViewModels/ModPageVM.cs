@@ -23,6 +23,7 @@ public partial class ModPageVM : ObservableRecipient
     private readonly NotificationManager _notificationManager = App.GetService<NotificationManager>();
     private readonly ModInstallerService _modInstallerService = App.GetService<ModInstallerService>();
     private readonly ArchiveService _archiveService = App.GetService<ArchiveService>();
+    private readonly ILanguageLocalizer _localizer = App.GetService<ILanguageLocalizer>();
 
     private readonly DispatcherQueue _dispatcherQueue;
     private ICharacterModList _characterModList = null!;
@@ -62,7 +63,7 @@ public partial class ModPageVM : ObservableRecipient
         _moddableObject = moddableObject;
         ModPage = modPage;
         _window = window;
-        _window.Title = "Download Mod files";
+        _window.Title = _localizer.GetLocalizedStringOrDefault("/GameBananaPage/GbDownloadWindow_DefaultTitle", "Download mod files");
         _ct = ctsToken;
         Initialize();
     }
@@ -113,7 +114,7 @@ public partial class ModPageVM : ObservableRecipient
             return;
         }
 
-        _window.Title = $"下载: {_modPageInfo.ModName}";
+        _window.Title = $"{_localizer.GetLocalizedStringOrDefault("/GameBananaPage/GbDownloadWindow_TitlePrefix", "Download")}: {_modPageInfo.ModName}";
         CharacterModListPath = new Uri(_characterModList.AbsModsFolderPath);
 
         _modFiles = _modPageInfo.Files.ToList();

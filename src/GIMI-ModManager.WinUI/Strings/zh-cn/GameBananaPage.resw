@@ -295,4 +295,61 @@
   <data name="InstallSuccessMessage" xml:space="preserve">
     <value>“{0}” 已成功安装至 {1}</value>
   </data>
+  <data name="GbDownloadWindow_DefaultTitle" xml:space="preserve">
+    <value>下载模组文件</value>
+  </data>
+  <data name="GbDownloadWindow_TitlePrefix" xml:space="preserve">
+    <value>下载</value>
+  </data>
+  <data name="GbDownloadWindow_Header.Text" xml:space="preserve">
+    <value>从GameBanana下载模组</value>
+  </data>
+  <data name="GbDownloadWindow_OpenModFolder.ToolTipService.ToolTip" xml:space="preserve">
+    <value>打开模组文件夹...</value>
+  </data>
+  <data name="GbDownloadWindow_Loading.Text" xml:space="preserve">
+    <value>从GameBanana加载模组信息...</value>
+  </data>
+  <data name="GbDownloadWindow_DownloadBtn.Content" xml:space="preserve">
+    <value>下载</value>
+  </data>
+  <data name="GbDownloadWindow_InstallBtn.Content" xml:space="preserve">
+    <value>安装</value>
+  </data>
+  <data name="GbDownloadWindow_CloseBtn.Content" xml:space="preserve">
+    <value>关闭</value>
+  </data>
+  <data name="GbDownloadWindow_CloseBtn.ToolTipService.ToolTip" xml:space="preserve">
+    <value>关闭窗口</value>
+  </data>
+  <data name="GbDownloadWindow_ModPageLabel.Text" xml:space="preserve">
+    <value>模组页面:</value>
+  </data>
+  <data name="GbDownloadWindow_OpenInBrowserToolTip.ToolTipService.ToolTip" xml:space="preserve">
+    <value>在默认浏览器中打开...</value>
+  </data>
+  <data name="GbDownloadWindow_DownloadManagerBtn.Content" xml:space="preserve">
+    <value>下载管理</value>
+  </data>
+  <data name="GbUpdateWindow_Header.Text" xml:space="preserve">
+    <value>找到新的可下载文件</value>
+  </data>
+  <data name="GbUpdateWindow_OpenFolder.ToolTipService.ToolTip" xml:space="preserve">
+    <value>打开文件夹...</value>
+  </data>
+  <data name="GbUpdateWindow_Loading.Text" xml:space="preserve">
+    <value>从GameBanana加载模组信息...</value>
+  </data>
+  <data name="GbUpdateWindow_NewSinceCheck.Text" xml:space="preserve">
+    <value>上次检查后新增</value>
+  </data>
+  <data name="GbUpdateWindow_IgnoreAndCloseBtn.Content" xml:space="preserve">
+    <value>忽略并关闭</value>
+  </data>
+  <data name="GbUpdateWindow_LastCheckLabel.Text" xml:space="preserve">
+    <value>上次检查:</value>
+  </data>
+  <data name="GbUpdateWindow_IgnoreAndCloseBtn.ToolTipService.ToolTip" xml:space="preserve">
+    <value>忽略此更新并关闭窗口</value>
+  </data>
 </root>

@@ -295,4 +295,61 @@
   <data name="InstallSuccessMessage" xml:space="preserve">
     <value>"{0}" has been installed to {1}</value>
   </data>
+  <data name="GbDownloadWindow_DefaultTitle" xml:space="preserve">
+    <value>Download mod files</value>
+  </data>
+  <data name="GbDownloadWindow_TitlePrefix" xml:space="preserve">
+    <value>Download</value>
+  </data>
+  <data name="GbDownloadWindow_Header.Text" xml:space="preserve">
+    <value>Download mod from GameBanana</value>
+  </data>
+  <data name="GbDownloadWindow_OpenModFolder.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Open mod folder...</value>
+  </data>
+  <data name="GbDownloadWindow_Loading.Text" xml:space="preserve">
+    <value>Loading mod info from GameBanana...</value>
+  </data>
+  <data name="GbDownloadWindow_DownloadBtn.Content" xml:space="preserve">
+    <value>Download</value>
+  </data>
+  <data name="GbDownloadWindow_InstallBtn.Content" xml:space="preserve">
+    <value>Install</value>
+  </data>
+  <data name="GbDownloadWindow_CloseBtn.Content" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="GbDownloadWindow_CloseBtn.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Close window</value>
+  </data>
+  <data name="GbDownloadWindow_ModPageLabel.Text" xml:space="preserve">
+    <value>Mod Page:</value>
+  </data>
+  <data name="GbDownloadWindow_OpenInBrowserToolTip.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Open in default browser...</value>
+  </data>
+  <data name="GbDownloadWindow_DownloadManagerBtn.Content" xml:space="preserve">
+    <value>Downloads</value>
+  </data>
+  <data name="GbUpdateWindow_Header.Text" xml:space="preserve">
+    <value>New downloadable files found</value>
+  </data>
+  <data name="GbUpdateWindow_OpenFolder.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Open folder...</value>
+  </data>
+  <data name="GbUpdateWindow_Loading.Text" xml:space="preserve">
+    <value>Loading mod info from GameBanana...</value>
+  </data>
+  <data name="GbUpdateWindow_NewSinceCheck.Text" xml:space="preserve">
+    <value>Added since last check</value>
+  </data>
+  <data name="GbUpdateWindow_IgnoreAndCloseBtn.Content" xml:space="preserve">
+    <value>Ignore and close</value>
+  </data>
+  <data name="GbUpdateWindow_LastCheckLabel.Text" xml:space="preserve">
+    <value>Last checked:</value>
+  </data>
+  <data name="GbUpdateWindow_IgnoreAndCloseBtn.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Ignore this update and close window</value>
+  </data>
 </root>

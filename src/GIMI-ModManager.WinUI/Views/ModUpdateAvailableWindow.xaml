@@ -7,6 +7,7 @@
     xmlns:controls1="using:CommunityToolkit.WinUI.UI.Controls"
     xmlns:converters="using:CommunityToolkit.WinUI.Converters"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:l="using:WinUI3Localizer"
     xmlns:local="using:GIMI_ModManager.WinUI.Views"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:services="using:GIMI_ModManager.Core.Services"
@@ -44,12 +45,14 @@
                         Margin="10"
                         FontSize="20"
                         FontWeight="Bold"
-                        Text="找到新的可下载文件" />
+                        Text="找到新的可下载文件"
+                        l:Uids.Uid="/GameBananaPage/GbUpdateWindow_Header" />
 
                     <controls:LinkButton
                         Link="{x:Bind ViewModel.ModPath, Mode=OneWay}"
                         Text="{x:Bind ViewModel.ModPath.LocalPath, Mode=OneWay, FallbackValue=ModPath}"
-                        ToolTipService.ToolTip="打开文件夹..." />
+                        ToolTipService.ToolTip="打开文件夹..."
+                        l:Uids.Uid="/GameBananaPage/GbUpdateWindow_OpenFolder" />
                 </StackPanel>
 
                 <controls1:SwitchPresenter Grid.Row="1" Value="{x:Bind ViewModel.Initializing, Mode=OneWay}">
@@ -58,7 +61,7 @@
                         <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
                             <StackPanel>
                                 <ProgressRing IsActive="True" />
-                                <TextBlock Text="从GameBanana加载Mod信息..." />
+                                <TextBlock Text="从GameBanana加载Mod信息..." l:Uids.Uid="/GameBananaPage/GbUpdateWindow_Loading" />
                             </StackPanel>
                         </Grid>
 
@@ -125,7 +128,8 @@
                                                     Grid.Column="1"
                                                     HorizontalAlignment="Right"
                                                     Text="上次检查后新增"
-                                                    Visibility="{Binding Path=IsNew, Mode=OneTime, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                                    Visibility="{Binding Path=IsNew, Mode=OneTime, Converter={StaticResource BoolToVisibilityConverter}}"
+                                                    l:Uids.Uid="/GameBananaPage/GbUpdateWindow_NewSinceCheck" />
 
                                                 <StackPanel Grid.Row="1" Grid.Column="1">
                                                     <Grid>
@@ -135,7 +139,8 @@
                                                             Command="{x:Bind DownloadCommand}"
                                                             CommandParameter="{Binding Mode=OneWay}"
                                                             Content="下载"
-                                                            Visibility="{Binding Path=ShowDownloadButton, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                                            Visibility="{Binding Path=ShowDownloadButton, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
+                                                            l:Uids.Uid="/GameBananaPage/GbDownloadWindow_DownloadBtn" />
 
                                                         <Button
                                                             Width="90"
@@ -143,7 +148,8 @@
                                                             Command="{x:Bind InstallCommand}"
                                                             CommandParameter="{Binding Mode=OneWay}"
                                                             Content="安装"
-                                                            Visibility="{Binding Path=ShowInstallButton, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                                            Visibility="{Binding Path=ShowInstallButton, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
+                                                            l:Uids.Uid="/GameBananaPage/GbDownloadWindow_InstallBtn" />
                                                     </Grid>
 
 
@@ -189,7 +195,8 @@
                         Command="{x:Bind ViewModel.IgnoreAndCloseCommand}"
                         Content="忽略并关闭"
                         IsEnabled="{x:Bind ViewModel.IsNotBusy, Mode=OneWay}"
-                        ToolTipService.ToolTip="移除本次通知并关闭此窗口" />
+                        ToolTipService.ToolTip="移除本次通知并关闭此窗口"
+                        l:Uids.Uid="/GameBananaPage/GbUpdateWindow_IgnoreAndCloseBtn" />
 
                     <StackPanel
                         Grid.Column="1"
@@ -197,7 +204,7 @@
                         HorizontalAlignment="Right"
                         Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
                         CornerRadius="4">
-                        <TextBlock Text="上次检查:" />
+                        <TextBlock Text="上次检查:" l:Uids.Uid="/GameBananaPage/GbUpdateWindow_LastCheckLabel" />
                         <TextBlock Text="{x:Bind ViewModel.LastUpdateCheck, Mode=OneWay}" />
                     </StackPanel>
 
@@ -220,19 +227,22 @@
                         <TextBlock
                             Margin="10,0"
                             VerticalAlignment="Center"
-                            Text="模组页面:" />
+                            Text="模组页面:"
+                            l:Uids.Uid="/GameBananaPage/GbDownloadWindow_ModPageLabel" />
                         <controls:LinkButton
                             VerticalAlignment="Center"
                             Link="{x:Bind ViewModel.ModPage, Mode=OneWay}"
                             Text="{x:Bind ViewModel.ModPage, Mode=OneWay}"
-                            ToolTipService.ToolTip="Open in default browser..." />
+                            ToolTipService.ToolTip="Open in default browser..."
+                            l:Uids.Uid="/GameBananaPage/GbDownloadWindow_OpenInBrowserToolTip" />
                     </StackPanel>
                     <Button
                         Grid.Column="1"
                         Margin="8,0"
                         Click="ButtonBase_OnClick"
                         Content="下载管理"
-                        IsEnabled="{x:Bind ViewModel.IsOpenDownloadButtonEnabled, Mode=OneWay}" />
+                        IsEnabled="{x:Bind ViewModel.IsOpenDownloadButtonEnabled, Mode=OneWay}"
+                        l:Uids.Uid="/GameBananaPage/GbDownloadWindow_DownloadManagerBtn" />
                     <ProgressRing
                         x:Name="ModPageLoadingRing"
                         Grid.Column="2"

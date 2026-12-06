@@ -76,7 +76,7 @@ public partial class ModFileInfo : INotifyPropertyChanged
         get
         {
             if (string.IsNullOrWhiteSpace(Version)) return string.Empty;
-            return Version.StartsWith("v", StringComparison.OrdinalIgnoreCase) ? Version : $"v{Version}";
+            return Version.Trim();
         }
     }
 
