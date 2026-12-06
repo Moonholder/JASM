@@ -106,6 +106,7 @@ public class GameBananaDownloadSessionService : IGameBananaDownloadSessionServic
                             IsInstalled = entry.IsCompleted && !entry.IsError
                         },
                         CategoryName = entry.CategoryName,
+                        SuperCategoryName = entry.SuperCategoryName,
                         ModUrl = entry.ModUrl,
                         PreviewImageUrl = entry.PreviewImageUrl,
                         StatusMessage = entry.StatusMessage,
@@ -145,6 +146,7 @@ public class GameBananaDownloadSessionService : IGameBananaDownloadSessionServic
                 {
                     ModId = t.FileInfo?.ModId ?? "",
                     CategoryName = t.CategoryName ?? "",
+                    SuperCategoryName = t.SuperCategoryName ?? "",
                     ModUrl = t.ModUrl ?? "",
                     PreviewImageUrl = t.PreviewImageUrl,
                     ModName = t.Mod?.Name ?? "",
@@ -211,6 +213,7 @@ public class GameBananaDownloadSessionService : IGameBananaDownloadSessionServic
             Mod = selectedMod!,
             FileInfo = fileInfo,
             CategoryName = selectedModDetail?.CategoryName,
+            SuperCategoryName = selectedModDetail?.SuperCategoryName,
             ModUrl = selectedModDetail?.ModPageUrl?.ToString(),
             PreviewImageUrl = previewImageUrl,
             AuthorName = author,
@@ -409,7 +412,9 @@ public class GameBananaDownloadSessionService : IGameBananaDownloadSessionServic
 
             _dispatcherQueue.TryEnqueue(() => task.StatusMessage = _localizer.GetLocalizedStringOrDefault("/GameBananaPage/StatusMatching", "Matching Category..."));
 
-            IModdableObject? targetCharacter = _gameService.MatchExactModdableObject(task.CategoryName);
+            var matchResult = _gameService.MatchModdableObjectWithSkin(task.CategoryName, task.SuperCategoryName);
+            IModdableObject? targetCharacter = matchResult?.Target;
+            ICharacterSkin? targetSkin = matchResult?.MatchedSkin;
             if (targetCharacter == null)
             {
                 var gbSettings = await _localSettingsService.ReadSettingAsync<GameBananaSettings>(GameBananaSettings.Key);
@@ -535,7 +540,7 @@ public class GameBananaDownloadSessionService : IGameBananaDownloadSessionServic
                     ModImage = modImageUri
                 };
 
-                var installResult = await _modInstallerService.InstallSilentlyAsync(modFolder, modList, addOptions, autoEnable);
+                var installResult = await _modInstallerService.InstallSilentlyAsync(modFolder, modList, addOptions, autoEnable, inGameSkin: targetSkin);
                 var installedMod = installResult.InstalledMod;
 
                 bool archiveDeleted = false;

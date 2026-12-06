@@ -20,6 +20,7 @@ public class ModPageInfo
         AuthorName = apiModProfile.Author?.AuthorName;
         AuthorAvatarUrl = apiModProfile.Author?.AvatarImageUrl;
         CategoryName = apiModProfile.Category?.Name;
+        SuperCategoryName = apiModProfile.SuperCategory?.Name;
         ViewCount = apiModProfile.ViewCount;
         List<ModPreviewImageInfo> previewImageUrls = [];
 
@@ -81,6 +82,7 @@ public class ModPageInfo
     public string? AuthorName { get; init; }
     public string? AuthorAvatarUrl { get; init; }
     public string? CategoryName { get; init; }
+    public string? SuperCategoryName { get; init; }
     public int ViewCount { get; init; }
     public string? Description { get; init; }
     public IReadOnlyList<ModPreviewImageInfo> PreviewImages { get; init; }

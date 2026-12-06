@@ -20,6 +20,7 @@ public class DownloadHistoryEntry
 {
     public string ModId { get; set; } = string.Empty;
     public string CategoryName { get; set; } = string.Empty;
+    public string SuperCategoryName { get; set; } = string.Empty;
     public string ModUrl { get; set; } = string.Empty;
     public string ModName { get; set; } = string.Empty;
     public string AuthorName { get; set; } = string.Empty;

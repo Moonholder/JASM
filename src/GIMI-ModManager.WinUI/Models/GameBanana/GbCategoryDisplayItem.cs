@@ -11,12 +11,23 @@ public partial class GbCategoryDisplayItem : ObservableObject
     public string? IconUrl { get; init; }
     public int ItemCount { get; init; }
     public bool IsSection { get; init; }
+    public int Depth { get; init; }
+    public GbCategoryDisplayItem? Parent { get; init; }
+    public List<GbCategoryDisplayItem> Children { get; init; } = new();
+    public bool HasChildren => Children.Count > 0;
     public string ItemCountText => ItemCount > 0 ? ItemCount.ToString() : string.Empty;
     public Visibility HasItemCountText => ItemCount > 0 ? Visibility.Visible : Visibility.Collapsed;
     public string IconGlyph => CategoryId == null ? "\uE8FD" : IsSection ? "\uE8B7" : "\uE71D";
+    public Thickness ItemMargin => Depth > 0 ? new Thickness(20, 0, 0, 0) : new Thickness(0);
+    public Visibility ExpandButtonVisibility => HasChildren ? Visibility.Visible : Visibility.Collapsed;
+    public string ExpandGlyph => IsExpanded ? "\uE70D" : "\uE76C";
     public Windows.UI.Text.FontWeight SectionFontWeight => IsSection
         ? Microsoft.UI.Text.FontWeights.SemiBold
         : Microsoft.UI.Text.FontWeights.Normal;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ExpandGlyph))]
+    private bool _isExpanded;
 
     [ObservableProperty] private BitmapImage? _iconImage;
 

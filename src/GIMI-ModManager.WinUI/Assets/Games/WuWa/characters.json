@@ -860,7 +860,14 @@
       "Lahai-Roi"
     ],
     "ModFilesName": "Hiyuki",
-    "InGameSkins": [],
+    "InGameSkins": [
+      {
+        "ModFilesName": "HiyukiLuneNoire",
+        "Image": "HiyukiLuneNoire.png",
+        "InternalName": "HiyukiLuneNoire",
+        "DisplayName": "Lune Noire"
+      }
+    ],
     "InternalName": "Hiyuki",
     "DisplayName": "Hiyuki"
   },
@@ -1008,7 +1015,7 @@
     "Image": "Hsin.png",
     "Rarity": 5,
     "Element": "Electro",
-    "Class": "None",
+    "Class": "Rectifier",
     "Region": [
       "Huanglong"
     ],
@@ -1025,7 +1032,7 @@
     "Image": "Suoming.png",
     "Rarity": 5,
     "Element": "Electro",
-    "Class": "None",
+    "Class": "Sword",
     "Region": [
       "Huanglong"
     ],
@@ -1033,5 +1040,19 @@
     "InGameSkins": [],
     "InternalName": "Suoming",
     "DisplayName": "Suoming"
+  },
+  {
+    "Keys": [
+      "Lily"
+    ],
+    "ReleaseDate": "2026-11-12T00:00:00",
+    "Image": "Lily.png",
+    "Rarity": 5,
+    "Element": "Spectro",
+    "Class": "Pistols",
+    "ModFilesName": "Lily",
+    "InGameSkins": [],
+    "InternalName": "Lily",
+    "DisplayName": "Lily"
   }
 ]

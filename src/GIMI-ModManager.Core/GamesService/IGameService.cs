@@ -55,6 +55,10 @@ public interface IGameService
 
     public IModdableObject? MatchExactModdableObject(string? categoryName);
 
+    public ModdableObjectMatchResult? MatchModdableObjectWithSkin(
+        string? categoryName,
+        string? superCategoryName = null);
+
     public List<IGameElement> GetElements();
 
     public List<IGameClass> GetClasses();
@@ -98,6 +102,11 @@ public enum GetOnly
     Disabled,
     Both
 }
+
+public sealed record ModdableObjectMatchResult(
+    IModdableObject Target,
+    ICharacterSkin? MatchedSkin = null,
+    bool MatchedViaSuperCategory = false);
 
 // Genshin => weapon
 // Honkai => Path

@@ -11,6 +11,7 @@ public partial class GbDownloadTask : ObservableObject
     public GbModDisplayItem Mod { get; init; } = null!;
     public ModFileInfo FileInfo { get; set; } = null!;
     public string? CategoryName { get; init; }
+    public string? SuperCategoryName { get; init; }
     public string? ModUrl { get; set; }
     public string? AuthorName { get; set; }
     public CancellationTokenSource? Cts { get; set; }

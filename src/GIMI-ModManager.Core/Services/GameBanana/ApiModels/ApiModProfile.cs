@@ -12,6 +12,7 @@ public class ApiModProfile
     [JsonPropertyName("_aPreviewContent")]
     public Dictionary<string, List<ApiPreviewImage>?>? PreviewContent { get; init; }
     [JsonPropertyName("_aCategory")] public ApiModCategory? Category { get; init; }
+    [JsonPropertyName("_aSuperCategory")] public ApiModCategory? SuperCategory { get; init; }
 
     [JsonPropertyName("_sProfileUrl")] public string? ModPageUrl { get; init; }
     [JsonPropertyName("_nViewCount")] public int ViewCount { get; init; }

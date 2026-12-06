@@ -809,7 +809,13 @@
   },
   {
     "InternalName": "Severian",
-    "DisplayName": "赛维里安"
+    "DisplayName": "赛维里安",
+    "InGameSkins": [
+      {
+        "InternalName": "SeverianSolemnlyImpeccable",
+        "DisplayName": "肃仪无犯"
+      }
+    ]
   },
   {
     "InternalName": "Kafka",
@@ -817,10 +823,52 @@
   },
   {
     "InternalName": "Robin",
-    "DisplayName": "知更鸟"
+    "DisplayName": "知更鸟",
+    "InGameSkins": [
+      {
+        "InternalName": "RobinCosmicBeat",
+        "DisplayName": "银河律动"
+      }
+    ]
   },
   {
     "InternalName": "Sunbringer",
-    "DisplayName": "挽昼"
+    "DisplayName": "挽昼",
+    "InGameSkins": [
+      {
+        "InternalName": "SunbringerMoonlitPromenade",
+        "DisplayName": "晴夜闲游"
+      }
+    ]
+  },
+  {
+    "InternalName": "Eldreda",
+    "DisplayName": "艾尔妲·挽昼",
+    "InGameSkins": [
+      {
+        "InternalName": "EldredaMoonlitPromenade",
+        "DisplayName": "晴夜闲游"
+      }
+    ]
+  },
+  {
+    "InternalName": "Dracaene",
+    "DisplayName": "德蕾琪娜·挽昼",
+    "InGameSkins": [
+      {
+        "InternalName": "DracaeneMoonlitPromenade",
+        "DisplayName": "晴夜闲游"
+      }
+    ]
+  },
+  {
+    "InternalName": "Lindverne",
+    "DisplayName": "林德薇恩·挽昼",
+    "InGameSkins": [
+      {
+        "InternalName": "LindverneMoonlitPromenade",
+        "DisplayName": "晴夜闲游"
+      }
+    ]
   }
 ]

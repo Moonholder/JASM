@@ -131,6 +131,18 @@ public class ModInstallerService(
 
         var disabledModIds = new List<Guid>();
 
+        ICharacterSkin? detectedSkin = null;
+        if (modList.Character is ICharacter characterForSkin && characterForSkin.Skins.Count > 1)
+        {
+            detectedSkin = await _characterSkinService.GetFirstSkinForModAsync(installedMod, characterForSkin).ConfigureAwait(false);
+
+            // Persist matched skin assignment even when auto-enable is disabled.
+            if (inGameSkin != null && (detectedSkin == null || !detectedSkin.InternalNameEquals(inGameSkin.InternalName)))
+            {
+                await _modSettingsService.SetCharacterSkinOverrideLegacy(installedMod.Id, inGameSkin.InternalName).ConfigureAwait(false);
+            }
+        }
+
         if (autoEnable)
         {
             var modsToDisable = new List<ISkinMod>();
@@ -140,7 +152,6 @@ public class ModInstallerService(
             {
                 if (modList.Character is ICharacter character && character.Skins.Count > 1)
                 {
-                    var detectedSkin = await _characterSkinService.GetFirstSkinForModAsync(installedMod, character).ConfigureAwait(false);
                     var targetSkin = inGameSkin ?? detectedSkin ?? character.Skins.FirstOrDefault(s => s.IsDefault);
 
                     if (targetSkin != null)
@@ -158,11 +169,6 @@ public class ModInstallerService(
                         modsToDisable.AddRange(modList.Mods
                             .Where(m => modList.IsModEnabled(m.Mod) && m.Mod.Id != installedMod.Id)
                             .Select(m => m.Mod));
-                    }
-
-                    if (inGameSkin != null && detectedSkin != null && !detectedSkin.InternalNameEquals(inGameSkin.InternalName))
-                    {
-                        await _modSettingsService.SetCharacterSkinOverrideLegacy(installedMod.Id, inGameSkin.InternalName).ConfigureAwait(false);
                     }
                 }
                 else

@@ -1262,7 +1262,7 @@
     "Image": "Claret.png",
     "Rarity": 5,
     "Element": "Electric",
-    "Class": "TBA",
+    "Class": "Armorer",
     "Region": [
       "Flint Workshop"
     ],
@@ -1332,7 +1332,14 @@
     "Class": "Attack",
     "Special": "Criminal Investigation Special Response Team",
     "ModFilesName": "Severian",
-    "InGameSkins": [],
+    "InGameSkins": [
+      {
+        "ModFilesName": "SeverianSolemnlyImpeccable",
+        "Image": "SeverianSolemnlyImpeccable.png",
+        "InternalName": "SeverianSolemnlyImpeccable",
+        "DisplayName": "Solemnly Impeccable"
+      }
+    ],
     "InternalName": "Severian",
     "DisplayName": "Severian"
   },
@@ -1344,7 +1351,7 @@
     "Image": "Kafka.png",
     "Rarity": 5,
     "Element": "Electric",
-    "Class": "Attack",
+    "Class": "Anomaly",
     "ModFilesName": "Kafka",
     "InGameSkins": [],
     "InternalName": "Kafka",
@@ -1354,13 +1361,20 @@
     "Keys": [
       "Robin"
     ],
-    "ReleaseDate": "2026-10-30T00:00:00",
+    "ReleaseDate": "2026-12-02T00:00:00",
     "Image": "Robin.png",
     "Rarity": 5,
-    "Element": "Electric",
-    "Class": "Attack",
+    "Element": "Ether",
+    "Class": "Defense",
     "ModFilesName": "Robin",
-    "InGameSkins": [],
+    "InGameSkins": [
+      {
+        "ModFilesName": "RobinCosmicBeat",
+        "Image": "RobinCosmicBeat.png",
+        "InternalName": "RobinCosmicBeat",
+        "DisplayName": "Cosmic Beat"
+      }
+    ],
     "InternalName": "Robin",
     "DisplayName": "Robin"
   },
@@ -1368,14 +1382,88 @@
     "Keys": [
       "Sunbringer"
     ],
-    "ReleaseDate": "2026-10-30T00:00:00",
+    "ReleaseDate": "2026-12-02T00:00:00",
     "Image": "Sunbringer.png",
     "Rarity": 5,
-    "Element": "Electric",
-    "Class": "Attack",
+    "Element": "Fire",
+    "Class": "Armorer",
     "ModFilesName": "Sunbringer",
-    "InGameSkins": [],
+    "IsMultiMod": true,
+    "InGameSkins": [
+      {
+        "ModFilesName": "SunbringerMoonlitPromenade",
+        "Image": "SunbringerMoonlitPromenade.png",
+        "InternalName": "SunbringerMoonlitPromenade",
+        "DisplayName": "Moonlit Promenade"
+      }
+    ],
     "InternalName": "Sunbringer",
     "DisplayName": "Sunbringer"
+  },
+  {
+    "Keys": [
+      "Eldreda",
+      "Eldreda Sunbringer"
+    ],
+    "ReleaseDate": "2026-12-02T00:00:00",
+    "Image": "Eldreda.png",
+    "Rarity": 5,
+    "Element": "Fire",
+    "Class": "Armorer",
+    "ModFilesName": "Eldreda",
+    "InGameSkins": [
+      {
+        "ModFilesName": "EldredaMoonlitPromenade",
+        "Image": "EldredaMoonlitPromenade.png",
+        "InternalName": "EldredaMoonlitPromenade",
+        "DisplayName": "Moonlit Promenade"
+      }
+    ],
+    "InternalName": "Eldreda",
+    "DisplayName": "Eldreda Sunbringer"
+  },
+  {
+    "Keys": [
+      "Dracaene",
+      "Dracaene Sunbringer"
+    ],
+    "ReleaseDate": "2026-12-02T00:00:00",
+    "Image": "Dracaene.png",
+    "Rarity": 5,
+    "Element": "Fire",
+    "Class": "Armorer",
+    "ModFilesName": "Dracaene",
+    "InGameSkins": [
+      {
+        "ModFilesName": "DracaeneMoonlitPromenade",
+        "Image": "DracaeneMoonlitPromenade.png",
+        "InternalName": "DracaeneMoonlitPromenade",
+        "DisplayName": "Moonlit Promenade"
+      }
+    ],
+    "InternalName": "Dracaene",
+    "DisplayName": "Dracaene Sunbringer"
+  },
+  {
+    "Keys": [
+      "Lindverne",
+      "Lindverne Sunbringer"
+    ],
+    "ReleaseDate": "2026-12-02T00:00:00",
+    "Image": "Lindverne.png",
+    "Rarity": 5,
+    "Element": "Fire",
+    "Class": "Armorer",
+    "ModFilesName": "Lindverne",
+    "InGameSkins": [
+      {
+        "ModFilesName": "LindverneMoonlitPromenade",
+        "Image": "LindverneMoonlitPromenade.png",
+        "InternalName": "LindverneMoonlitPromenade",
+        "DisplayName": "Moonlit Promenade"
+      }
+    ],
+    "InternalName": "Lindverne",
+    "DisplayName": "Lindverne Sunbringer"
   }
 ]

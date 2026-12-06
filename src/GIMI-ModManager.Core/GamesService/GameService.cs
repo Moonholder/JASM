@@ -788,6 +788,125 @@ public class GameService : IGameService
         return null;
     }
 
+    public ModdableObjectMatchResult? MatchModdableObjectWithSkin(
+        string? categoryName,
+        string? superCategoryName = null)
+    {
+        if (!string.IsNullOrWhiteSpace(categoryName))
+        {
+            var directMatch = MatchExactModdableObject(categoryName);
+            if (directMatch is not null)
+                return new ModdableObjectMatchResult(directMatch);
+
+            var skinMatch = MatchCharacterSkinByCategory(categoryName);
+            if (skinMatch is not null)
+                return skinMatch;
+        }
+
+        if (!string.IsNullOrWhiteSpace(superCategoryName))
+        {
+            var parentMatch = MatchExactModdableObject(superCategoryName);
+            if (parentMatch is not null && !parentMatch.InternalNameEquals(OtherCharacterInternalName))
+                return new ModdableObjectMatchResult(parentMatch, MatchedSkin: null, MatchedViaSuperCategory: true);
+        }
+
+        return null;
+    }
+
+    private ModdableObjectMatchResult? MatchCharacterSkinByCategory(string categoryName)
+    {
+        var leafCategory = ExtractLeafCategory(categoryName);
+        var normalizedQuery = NormalizeCategoryToken(leafCategory);
+        if (string.IsNullOrEmpty(normalizedQuery))
+            return null;
+
+        var characters = GetAllModdableObjectsAsCategory<ICharacter>(GetOnly.Both);
+        var exactMatches = new List<(ICharacter Character, ICharacterSkin Skin)>();
+
+        foreach (var character in characters)
+        {
+            foreach (var skin in character.Skins)
+            {
+                if (skin.IsDefault)
+                    continue;
+
+                if (IsExactSkinTokenMatch(normalizedQuery, character, skin))
+                    exactMatches.Add((character, skin));
+            }
+        }
+
+        if (exactMatches.Count == 1)
+            return new ModdableObjectMatchResult(exactMatches[0].Character, exactMatches[0].Skin);
+
+        var queryWords = Regex.Split(leafCategory, @"[\s_\-:·・/\\.,]+")
+            .Select(NormalizeCategoryToken)
+            .Where(w => w.Length > 0)
+            .Distinct()
+            .ToList();
+
+        if (queryWords.Count < 2)
+            return null;
+
+        var tokenMatches = new List<(ICharacter Character, ICharacterSkin Skin)>();
+        foreach (var character in characters)
+        {
+            foreach (var skin in character.Skins)
+            {
+                if (skin.IsDefault)
+                    continue;
+
+                var skinOwnTokens = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                AddWordsToTokenSet(skinOwnTokens, skin.DisplayName);
+                AddWordsToTokenSet(skinOwnTokens, skin.InternalName.Id);
+                AddWordsToTokenSet(skinOwnTokens, skin.ModFilesName);
+
+                var combinedTokens = new HashSet<string>(skinOwnTokens, StringComparer.OrdinalIgnoreCase);
+                AddWordsToTokenSet(combinedTokens, character.DisplayName);
+                AddWordsToTokenSet(combinedTokens, character.InternalName.Id);
+                AddWordsToTokenSet(combinedTokens, character.ModFilesName);
+                foreach (var key in character.Keys)
+                    AddWordsToTokenSet(combinedTokens, key);
+
+                // Require all query words in the combined set and at least one word specific to the skin
+                // so a generic parent name alone cannot falsely match an arbitrary sub-skin.
+                if (queryWords.All(qw => combinedTokens.Contains(qw)) &&
+                    queryWords.Any(qw => skinOwnTokens.Contains(qw)))
+                {
+                    tokenMatches.Add((character, skin));
+                }
+            }
+        }
+
+        return tokenMatches.Count == 1
+            ? new ModdableObjectMatchResult(tokenMatches[0].Character, tokenMatches[0].Skin)
+            : null;
+    }
+
+    private static bool IsExactSkinTokenMatch(string normalizedQuery, ICharacter character, ICharacterSkin skin)
+    {
+        if (NormalizeCategoryToken(skin.DisplayName) == normalizedQuery ||
+            NormalizeCategoryToken(skin.InternalName.Id) == normalizedQuery)
+            return true;
+
+        if (!string.IsNullOrEmpty(skin.ModFilesName) &&
+            NormalizeCategoryToken(skin.ModFilesName) == normalizedQuery)
+            return true;
+
+        var charDisplay = NormalizeCategoryToken(character.DisplayName);
+        var skinDisplay = NormalizeCategoryToken(skin.DisplayName);
+        if (!string.IsNullOrEmpty(charDisplay) && !string.IsNullOrEmpty(skinDisplay) &&
+            (normalizedQuery == charDisplay + skinDisplay || normalizedQuery == skinDisplay + charDisplay))
+            return true;
+
+        var charInternal = NormalizeCategoryToken(character.InternalName.Id);
+        var skinInternal = NormalizeCategoryToken(skin.InternalName.Id);
+        if (!string.IsNullOrEmpty(charInternal) && !string.IsNullOrEmpty(skinInternal) &&
+            (normalizedQuery == charInternal + skinInternal || normalizedQuery == skinInternal + charInternal))
+            return true;
+
+        return false;
+    }
+
     private static void AddWordsToTokenSet(HashSet<string> tokenSet, string? input)
     {
         if (string.IsNullOrWhiteSpace(input))
@@ -1417,17 +1536,47 @@ public class GameService : IGameService
         if (json is null)
             return;
 
+        Dictionary<string, int>? skinDisplayNameCounts = null;
+        if (_options.CharacterSkinsAsCharacters)
+        {
+            skinDisplayNameCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            foreach (var parentOverride in json)
+            {
+                if (parentOverride.InGameSkins is null) continue;
+                foreach (var skinOverride in parentOverride.InGameSkins)
+                {
+                    var trimmed = skinOverride.DisplayName?.Trim();
+                    if (string.IsNullOrEmpty(trimmed)) continue;
+                    skinDisplayNameCounts[trimmed] = skinDisplayNameCounts.TryGetValue(trimmed, out var count)
+                        ? count + 1
+                        : 1;
+                }
+            }
+        }
+
         foreach (var nameable in nameables)
         {
 
             var jsonOverride = json.FirstOrDefault(x =>
                 x.InternalName is not null &&
                 nameable.InternalNameEquals(x.InternalName));
-            if (_options.CharacterSkinsAsCharacters && jsonOverride is null)
+            string? parentDisplayName = null;
+            var matchedFromSkinFallback = false;
+
+            if (_options.CharacterSkinsAsCharacters && jsonOverride is null && nameable is ICharacter)
             {
-                jsonOverride = json.SelectMany(x => x.InGameSkins ?? Enumerable.Empty<JsonOverride>())
-                      .FirstOrDefault(skin => nameable is ICharacter character &&
-                                             nameable.InternalNameEquals(skin.InternalName));
+                foreach (var parent in json)
+                {
+                    var matchedSkin = parent.InGameSkins?.FirstOrDefault(skin =>
+                        skin.InternalName is not null && nameable.InternalNameEquals(skin.InternalName));
+                    if (matchedSkin is not null)
+                    {
+                        jsonOverride = matchedSkin;
+                        parentDisplayName = parent.DisplayName?.Trim();
+                        matchedFromSkinFallback = true;
+                        break;
+                    }
+                }
             }
 
             if (jsonOverride is null)
@@ -1438,8 +1587,19 @@ public class GameService : IGameService
 
             if (!jsonOverride.DisplayName.IsNullOrEmpty())
             {
-                nameable.DisplayName = jsonOverride.DisplayName;
-                nameable.DefaultCharacter?.DisplayName = jsonOverride.DisplayName;
+                var resolvedDisplayName = jsonOverride.DisplayName;
+                var trimmedSkinName = resolvedDisplayName.Trim();
+                if (matchedFromSkinFallback &&
+                    skinDisplayNameCounts is not null &&
+                    skinDisplayNameCounts.TryGetValue(trimmedSkinName, out var nameCount) &&
+                    nameCount > 1 &&
+                    !string.IsNullOrEmpty(parentDisplayName))
+                {
+                    resolvedDisplayName = $"{parentDisplayName} · {trimmedSkinName}";
+                }
+
+                nameable.DisplayName = resolvedDisplayName;
+                nameable.DefaultCharacter?.DisplayName = resolvedDisplayName;
             }
 
 

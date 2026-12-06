@@ -889,10 +889,14 @@
                             SelectionMode="Single">
                             <ListView.ItemTemplate>
                                 <DataTemplate x:DataType="gbmodels:GbCategoryDisplayItem">
-                                    <Grid Padding="4,6" ColumnSpacing="8">
+                                    <Grid
+                                        Margin="{x:Bind ItemMargin}"
+                                        Padding="4,6"
+                                        ColumnSpacing="8">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="28" />
                                             <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
 
@@ -916,7 +920,8 @@
                                             FontSize="13"
                                             FontWeight="{x:Bind SectionFontWeight}"
                                             Text="{x:Bind Name}"
-                                            TextTrimming="CharacterEllipsis" />
+                                            TextTrimming="CharacterEllipsis"
+                                            ToolTipService.ToolTip="{x:Bind Name}" />
 
                                         <!--  Play count badge: Concentric CornerRadius 8  -->
                                         <Border
@@ -932,6 +937,19 @@
                                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                                 Text="{x:Bind ItemCountText}" />
                                         </Border>
+
+                                        <Button
+                                            Grid.Column="3"
+                                            Width="24"
+                                            Height="24"
+                                            Padding="0"
+                                            VerticalAlignment="Center"
+                                            Click="CategoryExpandButton_Click"
+                                            Style="{ThemeResource SubtleButtonStyle}"
+                                            Tag="{x:Bind}"
+                                            Visibility="{x:Bind ExpandButtonVisibility}">
+                                            <FontIcon FontSize="10" Glyph="{x:Bind ExpandGlyph, Mode=OneWay}" />
+                                        </Button>
                                     </Grid>
                                 </DataTemplate>
                             </ListView.ItemTemplate>

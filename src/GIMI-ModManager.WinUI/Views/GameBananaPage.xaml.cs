@@ -448,6 +448,14 @@ public sealed partial class GameBananaPage : Page
         }
     }
 
+    private void CategoryExpandButton_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is GbCategoryDisplayItem category)
+        {
+            ViewModel.ToggleCategoryExpandCommand.Execute(category);
+        }
+    }
+
     private void CategoryList_ContainerContentChanging(ListViewBase sender, ContainerContentChangingEventArgs args)
     {
         if (args.InRecycleQueue) return;

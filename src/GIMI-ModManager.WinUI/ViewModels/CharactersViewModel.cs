@@ -546,7 +546,7 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
                     {
                         if (!characterSkinEntry.IsEnabled) continue;
 
-                        var subSkin = _modCrawlerService.GetFirstSubSkinRecursive(characterSkinEntry.Mod.FullPath);
+                        var subSkin = _modCrawlerService.GetFirstSubSkinRecursive(characterSkinEntry.Mod.FullPath, character.InternalName.Id);
                         var modSettingsResult = await _modSettingsService.GetSettingsAsync(characterSkinEntry.Id);
 
 

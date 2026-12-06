@@ -36,7 +36,7 @@ public partial class GameBananaVM : ObservableRecipient, INavigationAware
     private DispatcherQueue _dispatcherQueue = null!;
 
     // Static category cache — survives across Transient VM instances
-    private static readonly ConcurrentDictionary<string, List<GbCategoryDisplayItem>> _categoryCache = new();
+    private static readonly ConcurrentDictionary<string, List<GbCategoryNode>> _categoryCache = new();
 
     private string? _gameId;
     private int _currentPage = 1;
@@ -54,6 +54,9 @@ public partial class GameBananaVM : ObservableRecipient, INavigationAware
     // Suppresses the search debounce when the query is cleared programmatically
     // (category switch / search submit already trigger their own reload).
     private bool _suppressSearchDebounce;
+
+    // Suppresses category-selection reload when rebuilding or restoring the filtered category list.
+    private bool _suppressCategorySelectionReload;
 
     // ── Observable properties ──
 
@@ -130,24 +133,69 @@ public partial class GameBananaVM : ObservableRecipient, INavigationAware
         var query = CategorySearchQuery?.Trim();
         _dispatcherQueue?.TryEnqueue(() =>
         {
-            Categories.Clear();
+            var previousSelected = SelectedCategory;
+            _suppressCategorySelectionReload = true;
+            try
+            {
+                Categories.Clear();
 
-            if (string.IsNullOrEmpty(query))
-            {
-                foreach (var item in _allCategories)
+                if (string.IsNullOrEmpty(query))
                 {
-                    Categories.Add(item);
-                }
-            }
-            else
-            {
-                foreach (var item in _allCategories)
-                {
-                    if (item.CategoryId == null || item.Name.Contains(query, StringComparison.OrdinalIgnoreCase))
+                    foreach (var item in _allCategories)
                     {
                         Categories.Add(item);
+                        if (item.IsExpanded)
+                        {
+                            foreach (var child in item.Children)
+                            {
+                                Categories.Add(child);
+                            }
+                        }
                     }
                 }
+                else
+                {
+                    foreach (var item in _allCategories)
+                    {
+                        if (item.CategoryId == null)
+                        {
+                            Categories.Add(item);
+                            continue;
+                        }
+
+                        var parentMatches = item.Name.Contains(query, StringComparison.OrdinalIgnoreCase);
+                        var matchingChildren = item.Children
+                            .Where(c => c.Name.Contains(query, StringComparison.OrdinalIgnoreCase))
+                            .ToList();
+
+                        if (parentMatches)
+                        {
+                            Categories.Add(item);
+                            foreach (var child in item.Children)
+                            {
+                                Categories.Add(child);
+                            }
+                        }
+                        else if (matchingChildren.Count > 0)
+                        {
+                            // Keep parent row visible as hierarchy context for matching children.
+                            Categories.Add(item);
+                            foreach (var child in matchingChildren)
+                            {
+                                Categories.Add(child);
+                            }
+                        }
+                    }
+                }
+
+                if (previousSelected != null && Categories.Contains(previousSelected))
+                {
+                    SelectedCategory = previousSelected;
+                }
+            }
+            finally
+            {
+                _suppressCategorySelectionReload = false;
             }
         });
     }
@@ -429,8 +477,55 @@ public partial class GameBananaVM : ObservableRecipient, INavigationAware
     // ── Category selection ──
 
     [RelayCommand]
+    private void ToggleCategoryExpand(GbCategoryDisplayItem? category)
+    {
+        if (category is null || !category.HasChildren)
+        {
+            return;
+        }
+
+        category.IsExpanded = !category.IsExpanded;
+
+        // During search, matching children are already kept visible by ApplyCategoryFilter.
+        if (!string.IsNullOrWhiteSpace(CategorySearchQuery))
+        {
+            return;
+        }
+
+        var parentIndex = Categories.IndexOf(category);
+        if (parentIndex < 0)
+        {
+            return;
+        }
+
+        if (category.IsExpanded)
+        {
+            for (var i = 0; i < category.Children.Count; i++)
+            {
+                var child = category.Children[i];
+                if (!Categories.Contains(child))
+                {
+                    Categories.Insert(parentIndex + 1 + i, child);
+                }
+            }
+        }
+        else
+        {
+            foreach (var child in category.Children)
+            {
+                Categories.Remove(child);
+            }
+        }
+    }
+
+    [RelayCommand]
     private async Task SelectCategoryAsync(GbCategoryDisplayItem? category)
     {
+        if (_suppressCategorySelectionReload)
+        {
+            return;
+        }
+
         SelectedCategory = category;
         if (!string.IsNullOrEmpty(SearchQuery))
         {
@@ -444,9 +539,48 @@ public partial class GameBananaVM : ObservableRecipient, INavigationAware
         await LoadModsAsync(reset: true);
     }
 
+    private void PopulateCategoriesFromNodes(IReadOnlyList<GbCategoryNode> nodes)
+    {
+        _dispatcherQueue.TryEnqueue(() =>
+        {
+            _allCategories.Clear();
+            var allName = _localizer.GetLocalizedStringOrDefault("/GameBananaPage/AllCategories", "All");
+            _allCategories.Add(new GbCategoryDisplayItem { Name = allName, CategoryId = null, ItemCount = 0 });
+
+            foreach (var node in nodes)
+            {
+                var parentItem = new GbCategoryDisplayItem
+                {
+                    Name = node.Name,
+                    CategoryId = node.CategoryId,
+                    IconUrl = node.IconUrl,
+                    ItemCount = node.ItemCount,
+                    IsSection = node.IsSection,
+                    Depth = 0
+                };
+
+                foreach (var childNode in node.Children)
+                {
+                    parentItem.Children.Add(new GbCategoryDisplayItem
+                    {
+                        Name = childNode.Name,
+                        CategoryId = childNode.CategoryId,
+                        IconUrl = childNode.IconUrl,
+                        ItemCount = childNode.ItemCount,
+                        IsSection = childNode.IsSection,
+                        Depth = 1,
+                        Parent = parentItem
+                    });
+                }
+
+                _allCategories.Add(parentItem);
+            }
+
+            ApplyCategoryFilter();
+        });
+    }
+
     // ── Load categories ──
-    // Strategy: Get top-level categories for game, find the "Skins" category (highest item count),
-    // get its sub-categories, and if any have _nCategoryCount > 0 (like "Characters"), go deeper.
 
     private async Task LoadCategoriesAsync()
     {
@@ -455,17 +589,7 @@ public partial class GameBananaVM : ObservableRecipient, INavigationAware
         // Use cached categories if available
         if (_categoryCache.TryGetValue(_gameId, out var cached))
         {
-            _dispatcherQueue.TryEnqueue(() =>
-            {
-                _allCategories.Clear();
-                var allName = _localizer.GetLocalizedStringOrDefault("/GameBananaPage/AllCategories", "All");
-                _allCategories.Add(new GbCategoryDisplayItem { Name = allName, CategoryId = null, ItemCount = 0 });
-                foreach (var item in cached)
-                {
-                    _allCategories.Add(item);
-                }
-                ApplyCategoryFilter();
-            });
+            PopulateCategoriesFromNodes(cached);
             return;
         }
 
@@ -491,84 +615,13 @@ public partial class GameBananaVM : ObservableRecipient, INavigationAware
                 // 1. Get top-level categories for the game (Skins, UI, Objects, etc.)
                 var topLevelCategories = await apiClient.GetCategoriesForGameAsync(_gameId, cts.Token);
 
-                // 2. Find the primary category (highest item count, usually "Skins")
-                var primaryCategory = topLevelCategories
-                    .OrderByDescending(c => c.ItemCount)
-                    .FirstOrDefault();
+                // 2. Build hierarchical category nodes without dropping sibling leaves
+                var finalNodes = await GbCategoryTreeBuilder.BuildAsync(
+                    topLevelCategories,
+                    (categoryId, token) => apiClient.GetCategoriesAsync(categoryId, token),
+                    cts.Token);
 
-                // 3. Build the final category list
-                var finalList = new List<GbCategoryDisplayItem>();
-
-                // Add top-level sections first
-                foreach (var top in topLevelCategories.OrderByDescending(c => c.ItemCount))
-                {
-                    finalList.Add(new GbCategoryDisplayItem
-                    {
-                        Name = top.Name,
-                        CategoryId = top.CategoryId.ToString(),
-                        IconUrl = top.IconUrl,
-                        ItemCount = top.ItemCount,
-                        IsSection = true
-                    });
-                }
-
-                // 4. Get character-level sub-categories under the primary category
-                if (primaryCategory != null)
-                {
-                    var subCategories = await apiClient.GetCategoriesAsync(
-                        primaryCategory.CategoryId.ToString(), cts.Token);
-
-                    var characterCategories = new List<ApiCategoryItem>();
-                    var deepCategories = subCategories.Where(c => c.CategoryCount > 0).ToList();
-
-                    if (deepCategories.Count > 0)
-                    {
-                        // Go one level deeper (e.g. Skins → Characters → individual characters)
-                        foreach (var deepCat in deepCategories)
-                        {
-                            try
-                            {
-                                var chars = await apiClient.GetCategoriesAsync(
-                                    deepCat.CategoryId.ToString(), cts.Token);
-                                characterCategories.AddRange(chars);
-                            }
-                            catch (Exception ex)
-                            {
-                                _logger.Warning(ex, "Failed to load sub-categories for {cat}", deepCat.Name);
-                            }
-                        }
-                    }
-                    else
-                    {
-                        // Sub-categories are already character-level
-                        characterCategories = subCategories;
-                    }
-
-                    // Add character categories sorted alphabetically
-                    foreach (var cat in characterCategories.OrderBy(c => c.Name))
-                    {
-                        finalList.Add(new GbCategoryDisplayItem
-                        {
-                            Name = cat.Name,
-                            CategoryId = cat.CategoryId.ToString(),
-                            IconUrl = cat.IconUrl,
-                            ItemCount = cat.ItemCount,
-                            IsSection = false
-                        });
-                    }
-                }
-
-                _dispatcherQueue.TryEnqueue(() =>
-                {
-                    _allCategories.Clear();
-                    var allName = _localizer.GetLocalizedStringOrDefault("/GameBananaPage/AllCategories", "All");
-                    _allCategories.Add(new GbCategoryDisplayItem { Name = allName, CategoryId = null, ItemCount = 0 });
-                    foreach (var item in finalList)
-                    {
-                        _allCategories.Add(item);
-                    }
-                    ApplyCategoryFilter();
-                });
+                PopulateCategoriesFromNodes(finalNodes);
 
                 // Save to cache
                 // Keep the static cache bounded: evict the oldest game once it grows.
@@ -576,7 +629,7 @@ public partial class GameBananaVM : ObservableRecipient, INavigationAware
                 {
                     _categoryCache.TryRemove(_categoryCache.Keys.First(), out _);
                 }
-                _categoryCache[_gameId] = finalList;
+                _categoryCache[_gameId] = finalNodes;
 
                 // Success — exit retry loop
                 break;

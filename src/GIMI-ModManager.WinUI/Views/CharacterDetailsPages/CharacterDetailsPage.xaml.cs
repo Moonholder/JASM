@@ -59,7 +59,11 @@ public sealed partial class CharacterDetailsPage : Page
         }
         var button = CharacterCard.SelectSkinBox;
 
-        if (ViewModel == null || !ViewModel.IsCharacter || ViewModel.Character.Skins.Count == 0) return;
+        if (ViewModel == null || !ViewModel.IsCharacter || ViewModel.Character.Skins.Count != 1)
+        {
+            ToolTipService.SetToolTip(button, null);
+            return;
+        }
 
         var tooltip = ToolTipService.GetToolTip(button);
         if (tooltip is ToolTip) return;
