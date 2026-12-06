@@ -1,12 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- English (neutral) resources -->
-  <data name="AddModButton.Content" xml:space="preserve">
-    <value>Add mod</value>
-  </data>
-  <data name="AddModHint.Text" xml:space="preserve">
-    <value>Usually pressing &apos;Add Mod&apos; is all you need</value>
-  </data>
   <data name="AddRenameText" xml:space="preserve">
     <value>Rename and add mod</value>
   </data>
@@ -165,8 +159,32 @@ Or
   <data name="ReplaceDuplicateInPresetText.Text" xml:space="preserve">
     <value>Replace duplicate mods in presets with the new mod</value>
   </data>
+  <data name="UpdateModHintText" xml:space="preserve">
+    <value>Usually just pressing 'Update mod' works fine</value>
+  </data>
+  <data name="AddModHintText" xml:space="preserve">
+    <value>Usually just pressing 'Add mod' works fine</value>
+  </data>
   <data name="ReplaceInPresetCheckBox.Content" xml:space="preserve">
-    <value>Replace the mod to be updated with the new mod in presets</value>
+    <value>Update in presets</value>
+  </data>
+  <data name="ReplaceOldModCheckBox.Content" xml:space="preserve">
+    <value>Overwrite old mod</value>
+  </data>
+  <data name="ReplaceOldModCheckBox.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Delete the old mod and replace it with this new version upon installation.</value>
+  </data>
+  <data name="WindowTitle" xml:space="preserve">
+    <value>Mod Installer: {0}</value>
+  </data>
+  <data name="UpdateModButtonText" xml:space="preserve">
+    <value>Update mod</value>
+  </data>
+  <data name="AddModText" xml:space="preserve">
+    <value>Add mod</value>
+  </data>
+  <data name="AddAsNewModButtonText" xml:space="preserve">
+    <value>Add as new mod</value>
   </data>
   <data name="ReplaceInPresetCheckBox.ToolTipService.ToolTip" xml:space="preserve">
     <value>This will update the old mod with the newly installed one in all presets. This checkbox is separate from the one shown when a duplicate mod is detected</value>

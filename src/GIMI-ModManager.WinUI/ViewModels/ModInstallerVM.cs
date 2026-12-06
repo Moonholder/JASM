@@ -115,6 +115,39 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
     [ObservableProperty] private bool _replaceModToUpdateInPreset;
     [ObservableProperty] private bool _replaceDuplicateModInPreset;
     [ObservableProperty] private bool _autoSync3DMigotoConfig;
+    [ObservableProperty] private bool _replaceOldMod = true;
+
+    partial void OnReplaceOldModChanged(bool value)
+    {
+        if (value)
+        {
+            ReplaceModToUpdateInPreset = true;
+        }
+        OnPropertyChanged(nameof(AddButtonText));
+        OnPropertyChanged(nameof(CanToggleReplaceModToUpdateInPreset));
+    }
+
+    public bool CanToggleReplaceModToUpdateInPreset => !ReplaceOldMod;
+    public bool IsNotUpdatingMod => !IsUpdatingMod;
+
+    public string AddButtonText
+    {
+        get
+        {
+            if (IsUpdatingMod)
+            {
+                return ReplaceOldMod
+                    ? _localizer.GetLocalizedStringOrDefault("/ModInstallerPage/UpdateModButtonText", "Update mod")
+                    : _localizer.GetLocalizedStringOrDefault("/ModInstallerPage/AddAsNewModButtonText", "Add as new mod");
+            }
+
+            return _localizer.GetLocalizedStringOrDefault("/ModInstallerPage/AddModText", "Add mod");
+        }
+    }
+
+    public string AddModHintText => IsUpdatingMod
+        ? _localizer.GetLocalizedStringOrDefault("/ModInstallerPage/UpdateModHintText", "Usually just pressing 'Update mod' works fine")
+        : _localizer.GetLocalizedStringOrDefault("/ModInstallerPage/AddModHintText", "Usually just pressing 'Add mod' works fine");
 
     public bool IsUpdatingMod => _installOptions?.ExistingModIdToUpdate is not null;
     private ISkinMod? _existingModToUpdate;
@@ -169,6 +202,10 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
         _installOptions = options;
         _inGameSkin = inGameSkin;
         OnPropertyChanged(nameof(IsUpdatingMod));
+        OnPropertyChanged(nameof(IsNotUpdatingMod));
+        OnPropertyChanged(nameof(CanToggleReplaceModToUpdateInPreset));
+        OnPropertyChanged(nameof(AddModHintText));
+        OnPropertyChanged(nameof(AddButtonText));
 
         RootFolder.Clear();
         RootFolder.Add(new RootFolder(modToInstall));
@@ -235,9 +272,19 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
             }
 
 
-            if (_installOptions?.ExistingModIdToUpdate is not null &&
-                _skinManagerService.GetModById(_installOptions.ExistingModIdToUpdate.Value) is { } oldModToUpdate)
+            if (_existingModToUpdate is { } oldModToUpdate)
             {
+                dispatcherQueue.TryEnqueue(() =>
+                {
+                    EnableThisMod = _characterModList.IsModEnabled(oldModToUpdate);
+                    ReplaceOldMod = true;
+                    ReplaceModToUpdateInPreset = true;
+                    OnPropertyChanged(nameof(AddButtonText));
+                    OnPropertyChanged(nameof(AddModHintText));
+                    OnPropertyChanged(nameof(CanToggleReplaceModToUpdateInPreset));
+                    OnPropertyChanged(nameof(IsNotUpdatingMod));
+                });
+
                 var oldModSettings = await oldModToUpdate.Settings.TryReadSettingsAsync(true).ConfigureAwait(false);
 
                 if (oldModSettings is not null)
@@ -271,7 +318,6 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
                     return;
                 }
             }
-
 
             if (options?.ModUrl is not null)
             {
@@ -595,23 +641,39 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
 
         var skinModDupe = _modInstallation.AnyDuplicateName();
 
-        if (skinModDupe is not null)
+        if (IsUpdatingMod && ReplaceOldMod && _existingModToUpdate is not null)
         {
-            _duplicateMod = skinModDupe;
-            DuplicateModFolderName = ModFolderHelpers.GetFolderNameWithoutDisabledPrefix(skinModDupe.Name);
-            DuplicateModPath = new Uri(skinModDupe.FullPath);
-            OverwriteExistingMod = false;
-            skinModDupe.Settings.TryGetSettings(out var skinSettings);
-
-            if (skinSettings is not null && !skinSettings.CustomName.IsNullOrEmpty())
+            if (skinModDupe is not null && skinModDupe.Id != _existingModToUpdate.Id)
             {
-                DuplicateModCustomName = skinSettings.CustomName;
+                ShowDuplicateModDialog(skinModDupe);
+                return;
             }
 
-            ModFolderName = _modInstallation.ModFolder.Name;
+            try
+            {
+                var modOptions = GetModOptions();
+                var skinMod = await Task.Run(() => _modInstallation.AddAndReplaceAsync(_existingModToUpdate, modOptions));
 
-            AddModDialogCommand = new AsyncRelayCommand(AddModAndRenameAsync, canExecute: canAddModAndRename);
-            DuplicateModDialog?.Invoke(this, EventArgs.Empty);
+                await Task.Run(() => HandleModPresetsAsync(skinMod));
+
+                SuccessfulInstall(skinMod);
+            }
+            catch (Exception e)
+            {
+                _logger.Error(e, "Failed to add mod");
+                ErrorOccurred(e);
+            }
+            finally
+            {
+                Finally();
+            }
+
+            return;
+        }
+
+        if (skinModDupe is not null)
+        {
+            ShowDuplicateModDialog(skinModDupe);
             return;
         }
 
@@ -646,9 +708,9 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
         {
             var modOptions = GetModOptions(ModFolderName);
             var skinMod = await Task.Run(() => _modInstallation.AddAndReplaceAsync(_duplicateMod, modOptions));
-            SuccessfulInstall(skinMod);
 
             await Task.Run(() => HandleModPresetsAsync(skinMod));
+            SuccessfulInstall(skinMod);
         }
         catch (Exception e)
         {
@@ -817,6 +879,24 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
         return true;
     }
 
+    private void ShowDuplicateModDialog(ISkinMod skinModDupe)
+    {
+        _duplicateMod = skinModDupe;
+        DuplicateModFolderName = ModFolderHelpers.GetFolderNameWithoutDisabledPrefix(skinModDupe.Name);
+        DuplicateModPath = new Uri(skinModDupe.FullPath);
+        OverwriteExistingMod = false;
+        skinModDupe.Settings.TryGetSettings(out var skinSettings);
+
+        DuplicateModCustomName = skinSettings is not null && !skinSettings.CustomName.IsNullOrEmpty()
+            ? skinSettings.CustomName
+            : string.Empty;
+
+        ModFolderName = _modInstallation!.ModFolder.Name;
+
+        AddModDialogCommand = new AsyncRelayCommand(AddModAndRenameAsync, canExecute: canAddModAndRename);
+        DuplicateModDialog?.Invoke(this, EventArgs.Empty);
+    }
+
     private async Task AddModAndRenameAsync()
     {
         if (!canAddModAndRename())
@@ -824,11 +904,15 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
         try
         {
             var modOptions = GetModOptions(ModFolderName);
+            var modToReplace = IsUpdatingMod && ReplaceOldMod && _existingModToUpdate is not null &&
+                               _existingModToUpdate.Id != _duplicateMod.Id
+                ? _existingModToUpdate
+                : null;
             var skinMod = await Task.Run(() => _modInstallation.RenameAndAddAsync(modOptions,
-                _duplicateMod, DuplicateModFolderName, DuplicateModCustomName));
-            SuccessfulInstall(skinMod);
+                _duplicateMod, DuplicateModFolderName, DuplicateModCustomName, modToReplace));
 
             await Task.Run(() => HandleModPresetsAsync(skinMod));
+            SuccessfulInstall(skinMod);
         }
         catch (Exception e)
         {
@@ -976,7 +1060,10 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
             _localizer.GetLocalizedStringOrDefault("/ModInstallerPage/ErrorOccurredMessage", "An error occurred while adding the mod. Please check the logs for more details."),
             TimeSpan.FromSeconds(10));
 
-        CloseRequested?.Invoke(this, new CloseRequestedArgs(CloseReasons.Error, e));
+        _dispatcherQueue?.TryEnqueue(() =>
+        {
+            CloseRequested?.Invoke(this, new CloseRequestedArgs(CloseReasons.Error, e));
+        });
     }
 
 
@@ -1118,6 +1205,12 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
     [RelayCommand]
     private void ToggleReplaceModToUpdateInPreset()
     {
+        if (ReplaceOldMod)
+        {
+            ReplaceModToUpdateInPreset = true;
+            return;
+        }
+
         ReplaceModToUpdateInPreset = !ReplaceModToUpdateInPreset;
         ReplaceDuplicateModInPreset = false;
     }

@@ -338,33 +338,34 @@
                         <CheckBox Content="忽略" IsEnabled="False" />
                     </StackPanel>
 
-                    <TextBlock
-                        Padding="8"
-                        HorizontalAlignment="Left"
-                        Text="You can set the mod root folder by right-clicking"
-                        TextWrapping="WrapWholeWords"
-                        l:Uids.Uid="/ModInstallerPage/RightClickRootHint" />
+                    <StackPanel Visibility="{x:Bind ViewModel.IsNotUpdatingMod, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <TextBlock
+                            Padding="8"
+                            HorizontalAlignment="Left"
+                            Text="You can set the mod root folder by right-clicking"
+                            TextWrapping="WrapWholeWords"
+                            l:Uids.Uid="/ModInstallerPage/RightClickRootHint" />
+
+                        <TextBlock
+                            Padding="8"
+                            HorizontalAlignment="Left"
+                            Text="You can set preview image by copy-pasting an image file"
+                            TextWrapping="WrapWholeWords"
+                            l:Uids.Uid="/ModInstallerPage/PasteImageHint" />
+
+                        <TextBlock
+                            Padding="8"
+                            HorizontalAlignment="Left"
+                            Text="You can also manually select a preview image file from the mod folder on the right"
+                            TextWrapping="WrapWholeWords"
+                            l:Uids.Uid="/ModInstallerPage/SelectImageHint" />
+                    </StackPanel>
 
                     <TextBlock
                         Padding="8"
                         HorizontalAlignment="Left"
-                        Text="You can set preview image by copy-pasting an image file"
-                        TextWrapping="WrapWholeWords"
-                        l:Uids.Uid="/ModInstallerPage/PasteImageHint" />
-
-                    <TextBlock
-                        Padding="8"
-                        HorizontalAlignment="Left"
-                        Text="You can also manually select a preview image file from the mod folder on the right"
-                        TextWrapping="WrapWholeWords"
-                        l:Uids.Uid="/ModInstallerPage/SelectImageHint" />
-
-                    <TextBlock
-                        Padding="8"
-                        HorizontalAlignment="Left"
-                        Text="Usually just pressing 'Add Mod' works fine"
-                        TextWrapping="WrapWholeWords"
-                        l:Uids.Uid="/ModInstallerPage/AddModHint" />
+                        Text="{x:Bind ViewModel.AddModHintText, Mode=OneWay}"
+                        TextWrapping="WrapWholeWords" />
 
 
                     <StackPanel Visibility="Collapsed">
@@ -403,46 +404,55 @@
 
 
 
-                <Grid Grid.Row="2" HorizontalAlignment="Stretch">
-
-
+                <Grid Grid.Row="2" HorizontalAlignment="Stretch" Margin="0,4,0,0">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition />
-                        <ColumnDefinition />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
-                    <CheckBox
-                        Margin="4,0"
-                        Command="{x:Bind ViewModel.EnableOnlyToggleCommand}"
-                        IsChecked="{x:Bind ViewModel.EnableThisMod, Mode=OneWay}"
-                        ToolTipService.ToolTip="{x:Bind ViewModel.EnableModToolTip, Mode=OneWay}">
+                    <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
+                        <CheckBox
+                            Margin="4,0"
+                            Command="{x:Bind ViewModel.EnableOnlyToggleCommand}"
+                            IsChecked="{x:Bind ViewModel.EnableThisMod, Mode=OneWay}"
+                            ToolTipService.ToolTip="{x:Bind ViewModel.EnableModToolTip, Mode=OneWay}">
+                            <TextBlock Text="{x:Bind ViewModel.EnableModText, Mode=OneWay}" TextWrapping="NoWrap" />
+                        </CheckBox>
 
-                        <TextBlock Text="{x:Bind ViewModel.EnableModText, Mode=OneWay}" TextWrapping="NoWrap" />
-                    </CheckBox>
+                        <StackPanel
+                            Orientation="Horizontal"
+                            Spacing="12"
+                            Margin="4,0"
+                            VerticalAlignment="Center"
+                            Visibility="{x:Bind ViewModel.IsUpdatingMod, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
 
+                            <CheckBox
+                                IsChecked="{x:Bind ViewModel.ReplaceOldMod, Mode=TwoWay}"
+                                Content="Overwrite old mod"
+                                ToolTipService.ToolTip="Delete the old mod and replace it with this new version upon installation."
+                                l:Uids.Uid="/ModInstallerPage/ReplaceOldModCheckBox" />
 
-                    <CheckBox
-                        Grid.Column="1"
-                        Command="{x:Bind ViewModel.ToggleReplaceModToUpdateInPresetCommand}"
-                        Content="Replace mod to update in presets with new mod"
-                        IsChecked="{x:Bind ViewModel.ReplaceModToUpdateInPreset, Mode=OneWay}"
-                        ToolTipService.ToolTip="This will update the old mod in all presets with the newly installed mod. This checkbox is separate from the one when duplicate mods are detected"
-                        Visibility="{x:Bind ViewModel.IsUpdatingMod, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
-                        l:Uids.Uid="/ModInstallerPage/ReplaceInPresetCheckBox" />
+                            <CheckBox
+                                Command="{x:Bind ViewModel.ToggleReplaceModToUpdateInPresetCommand}"
+                                Content="Update in presets"
+                                IsChecked="{x:Bind ViewModel.ReplaceModToUpdateInPreset, Mode=OneWay}"
+                                Visibility="{x:Bind ViewModel.CanToggleReplaceModToUpdateInPreset, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
+                                ToolTipService.ToolTip="This will update the old mod in all presets with the newly installed mod."
+                                l:Uids.Uid="/ModInstallerPage/ReplaceInPresetCheckBox" />
+                        </StackPanel>
+                    </StackPanel>
 
                     <Button
-                        Grid.Column="2"
-                        Margin="4,0"
+                        Grid.Column="1"
+                        Margin="12,0,4,0"
+                        VerticalAlignment="Bottom"
                         HorizontalAlignment="Right"
                         Command="{x:Bind ViewModel.AddModCommand}"
-                        Content="Add Mod"
-                        l:Uids.Uid="/ModInstallerPage/AddModButton">
+                        Content="{x:Bind ViewModel.AddButtonText, Mode=OneWay}">
                         <Button.KeyboardAccelerators>
                             <KeyboardAccelerator Key="S" Modifiers="Control" />
                         </Button.KeyboardAccelerators>
                     </Button>
-
                 </Grid>
 
 

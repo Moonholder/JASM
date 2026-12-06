@@ -253,7 +253,7 @@ public partial class ModUpdateVM : ObservableRecipient
         }
         finally
         {
-            fileInfoVm.IsBusy = false;
+            _dispatcherQueue.TryEnqueue(() => { fileInfoVm.IsBusy = false; });
         }
 
         void Reset()
@@ -328,6 +328,17 @@ public partial class ModUpdateVM : ObservableRecipient
             }
 
             fileInfoVm.Status = ModFileInfoVm.InstallStatus.Installed;
+
+            var notification = await _modNotificationManager.GetNotificationById(_notificationId);
+            if (notification is not null)
+            {
+                await _modNotificationManager.RemoveModNotificationAsync(notification.Id);
+            }
+
+            _dispatcherQueue.TryEnqueue(() =>
+            {
+                _window.Close();
+            });
         }
         catch (TaskCanceledException)
         {
@@ -344,8 +355,11 @@ public partial class ModUpdateVM : ObservableRecipient
         }
         finally
         {
-            IsWindowBusy = false;
-            fileInfoVm.IsBusy = false;
+            _dispatcherQueue.TryEnqueue(() =>
+            {
+                IsWindowBusy = false;
+                fileInfoVm.IsBusy = false;
+            });
         }
     }
 }

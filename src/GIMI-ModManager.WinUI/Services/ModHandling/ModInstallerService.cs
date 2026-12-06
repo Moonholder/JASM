@@ -30,6 +30,7 @@ public class ModInstallerService(
     ElevatorService elevatorService,
     IGameService gameService,
     ModSettingsService modSettingsService,
+    ILanguageLocalizer localizer,
     ILogger logger)
 {
     private readonly ILocalSettingsService _localSettingsService = localSettingsService;
@@ -39,6 +40,7 @@ public class ModInstallerService(
     private readonly ElevatorService _elevatorService = elevatorService;
     private readonly IGameService _gameService = gameService;
     private readonly ModSettingsService _modSettingsService = modSettingsService;
+    private readonly ILanguageLocalizer _localizer = localizer;
     private readonly ILogger _logger = logger.ForContext<ModInstallerService>();
 
     public async Task<InstallMonitor> StartModInstallationAsync(DirectoryInfo modFolder, ICharacterModList modList,
@@ -79,7 +81,7 @@ public class ModInstallerService(
         var modInstallWindow = new WindowEx()
         {
             SystemBackdrop = new MicaBackdrop(),
-            Title = $"模组安装器: {modTitle}",
+            Title = string.Format(_localizer.GetLocalizedStringOrDefault("/ModInstallerPage/WindowTitle", "Mod Installer: {0}"), modTitle),
             Content = modInstallPage,
             Width = 1200,
             Height = 750,
@@ -228,7 +230,7 @@ public sealed class InstallMonitor : IDisposable
         _modInstallerPage.CloseRequested += (_, e) =>
         {
             _taskCompletionSource.SetResult(e);
-            _modInstallerWindow.Close();
+            _modInstallerWindow.DispatcherQueue.TryEnqueue(() => _modInstallerWindow.Close());
         };
 
         _modInstallerWindow.Closed += (_, _) =>
@@ -246,7 +248,7 @@ public sealed class InstallMonitor : IDisposable
                 if (!_taskCompletionSource.Task.IsCompleted)
                 {
                     _taskCompletionSource.TrySetCanceled();
-                    _modInstallerWindow.Close();
+                    _modInstallerWindow.DispatcherQueue.TryEnqueue(() => _modInstallerWindow.Close());
                 }
             });
 
@@ -398,7 +400,7 @@ public sealed class ModInstallation : IDisposable
     }
 
     public async Task<ISkinMod> RenameAndAddAsync(AddModOptions options, ISkinMod dupeMod,
-        string dupeModNewFolderName, string? dupeModNewCustomName = null)
+        string dupeModNewFolderName, string? dupeModNewCustomName = null, ISkinMod? modToReplace = null)
     {
         if (dupeModNewFolderName.IsNullOrEmpty() && options.NewModFolderName.IsNullOrEmpty())
             throw new ArgumentException("The new mod folder name and old folder name cannot be null or empty");
@@ -407,6 +409,10 @@ public sealed class ModInstallation : IDisposable
             throw new ArgumentException("The new mod folder name and old folder name cannot be the same");
 
         ReleaseLockedFiles();
+        if (modToReplace is not null)
+        {
+            await TryMergeModConfigurationsAsync(modToReplace).ConfigureAwait(false);
+        }
 
         var skinMod = await CreateSkinModWithOptionsAsync(options);
         var newModRenamed = false;
@@ -437,6 +443,16 @@ public sealed class ModInstallation : IDisposable
         }
 
         _skinManagerService.AddMod(skinMod, _destinationModList, newModRenamed);
+        if (modToReplace is not null)
+        {
+            try
+            {
+                _destinationModList.DeleteModBySkinEntryId(modToReplace.Id);
+            }
+            catch (DirectoryNotFoundException)
+            {
+            }
+        }
         return skinMod;
     }
 
@@ -444,6 +460,8 @@ public sealed class ModInstallation : IDisposable
     public async Task<ISkinMod> AddAndReplaceAsync(ISkinMod dupeMod, AddModOptions? options = null)
     {
         ReleaseLockedFiles();
+        await TryMergeModConfigurationsAsync(dupeMod).ConfigureAwait(false);
+
         var skinMod = await CreateSkinModWithOptionsAsync(options).ConfigureAwait(false);
         try
         {
@@ -454,6 +472,20 @@ public sealed class ModInstallation : IDisposable
         }
 
         return _skinManagerService.AddMod(skinMod, _destinationModList);
+    }
+
+    private async Task TryMergeModConfigurationsAsync(ISkinMod sourceMod)
+    {
+        try
+        {
+            await ModUpdateMergeHelper.MergeModConfigurationsAsync(
+                new DirectoryInfo(sourceMod.FullPath),
+                ModFolder).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "Failed to merge mod configurations from {SourceModPath}", sourceMod.FullPath);
+        }
     }
 
     public async Task<ISkinMod> AddModAsync(AddModOptions? options = null)
