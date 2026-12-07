@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.31.0](https://github.com/Moonholder/JASM/compare/v2.30.0...v2.31.0) (2026-12-07)
+
+
+### Features
+
+* **gamebanana:** support nested categories, skin-aware matching, and sync 3.4 assets ([4885efd](https://github.com/Moonholder/JASM/commit/4885efdc3c50a0347100dddb79d46bc9bbc700e4))
+* **installer:** support in-place mod update with INI keyswap/persist merge ([5c256f6](https://github.com/Moonholder/JASM/commit/5c256f69cc13c1b883fd3c98d16f5697fe1a5dbd))
+* **store:** add global author/keyword blocklist and redesign store preferences ([dfeceb0](https://github.com/Moonholder/JASM/commit/dfeceb0cf3510301ec15d5e819fc8655a2f416f1)), closes [#87](https://github.com/Moonholder/JASM/issues/87)
+
+
+### Bug Fixes
+
+* **ci:** fix Inno Setup installer download url and support manual release dispatch ([50440df](https://github.com/Moonholder/JASM/commit/50440dfab60c812cd6cf67a13566e57b8de98c33))
+* **ci:** setup msvc dev cmd for native aot compilation of elevator ([d67a6ce](https://github.com/Moonholder/JASM/commit/d67a6cedf32747f6d9842b670da4fc3cd848a315))
+
 ## [2.30.0](https://github.com/Moonholder/JASM/compare/v2.29.1...v2.30.0) (2026-10-30)
 
 
