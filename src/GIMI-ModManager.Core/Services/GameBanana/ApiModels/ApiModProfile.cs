@@ -32,6 +32,7 @@ public sealed class ApiModCategory
 
 public sealed class ApiAuthor
 {
+    [JsonPropertyName("_idRow")] public int Id { get; init; }
     [JsonPropertyName("_sName")] public string? AuthorName { get; init; }
     [JsonPropertyName("_sAvatarUrl")] public string? AvatarImageUrl { get; init; }
     [JsonPropertyName("_sProfileUrl")] public string? ProfileUrl { get; init; }

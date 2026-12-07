@@ -130,6 +130,7 @@
                         Background="{ThemeResource GbModCardBackground}"
                         BorderBrush="{ThemeResource GbModCardBorder}"
                         BorderThickness="1"
+                        ContextRequested="ModCard_ContextRequested"
                         CornerRadius="12"
                         PointerCanceled="ModCard_PointerCanceled"
                         PointerEntered="ModCard_PointerEntered"
@@ -182,13 +183,32 @@
                                     </Rectangle.Fill>
                                 </Rectangle>
 
-                                <!--  Top-right badges (NSFW blur / NSFW show / type)  -->
+                                <!--  Top-right badges (Blocked / NSFW blur / NSFW show / type)  -->
                                 <StackPanel
                                     Margin="10"
                                     HorizontalAlignment="Right"
                                     VerticalAlignment="Top"
                                     Orientation="Horizontal"
                                     Spacing="6">
+                                    <Border
+                                        Padding="7,2"
+                                        Background="#CC1A1C22"
+                                        BorderBrush="#40FFFFFF"
+                                        BorderThickness="1"
+                                        CornerRadius="6"
+                                        Visibility="{x:Bind BlockedBlurBadgeVisible, Mode=OneWay}">
+                                        <StackPanel Orientation="Horizontal" Spacing="4">
+                                            <FontIcon
+                                                FontSize="10"
+                                                Foreground="#E6FFFFFF"
+                                                Glyph="&#xE8F8;" />
+                                            <TextBlock
+                                                FontSize="10"
+                                                FontWeight="SemiBold"
+                                                Foreground="#E6FFFFFF"
+                                                Text="{x:Bind BlockedBadgeText, Mode=OneWay}" />
+                                        </StackPanel>
+                                    </Border>
                                     <Border
                                         Padding="7,2"
                                         Background="#B3121216"
@@ -234,7 +254,8 @@
                                 Grid.Row="1"
                                 Padding="14,12,14,12"
                                 Background="{ThemeResource GbModCardBackground}"
-                                CornerRadius="0,0,12,12">
+                                CornerRadius="0,0,12,12"
+                                Opacity="{x:Bind CardContentOpacity, Mode=OneWay}">
                                 <StackPanel Spacing="8">
                                     <!--  Two-line title with uniform min height  -->
                                     <TextBlock
@@ -472,26 +493,51 @@
                             </Grid.RowDefinitions>
 
                             <!--  Author  -->
-                            <StackPanel
-                                Grid.Row="0"
-                                Orientation="Horizontal"
-                                Spacing="10">
-                                <PersonPicture
-                                    Width="36"
-                                    Height="36"
-                                    DisplayName="{x:Bind ViewModel.SelectedModAuthor, Mode=OneWay}"
-                                    ProfilePicture="{x:Bind ViewModel.SelectedModAuthorAvatar, Mode=OneWay}" />
-                                <StackPanel VerticalAlignment="Center">
-                                    <TextBlock
-                                        FontSize="14"
-                                        FontWeight="SemiBold"
-                                        Text="{x:Bind ViewModel.SelectedModAuthor, Mode=OneWay}" />
-                                    <TextBlock
-                                        FontSize="11"
-                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                        Text="{x:Bind ViewModel.SelectedModDate, Mode=OneWay}" />
+                            <Grid Grid.Row="0" ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel
+                                    Grid.Column="0"
+                                    Orientation="Horizontal"
+                                    Spacing="10">
+                                    <PersonPicture
+                                        Width="36"
+                                        Height="36"
+                                        DisplayName="{x:Bind ViewModel.SelectedModAuthor, Mode=OneWay}"
+                                        ProfilePicture="{x:Bind ViewModel.SelectedModAuthorAvatar, Mode=OneWay}" />
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock
+                                            FontSize="14"
+                                            FontWeight="SemiBold"
+                                            Text="{x:Bind ViewModel.SelectedModAuthor, Mode=OneWay}"
+                                            TextTrimming="CharacterEllipsis" />
+                                        <TextBlock
+                                            FontSize="11"
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                            Text="{x:Bind ViewModel.SelectedModDate, Mode=OneWay}" />
+                                    </StackPanel>
                                 </StackPanel>
-                            </StackPanel>
+
+                                <Button
+                                    Grid.Column="1"
+                                    Padding="8,5"
+                                    VerticalAlignment="Center"
+                                    Command="{x:Bind ViewModel.ToggleBlockSelectedModAuthorCommand}"
+                                    IsEnabled="{x:Bind ViewModel.CanToggleSelectedModAuthorBlock, Mode=OneWay}"
+                                    Style="{ThemeResource SubtleButtonStyle}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <FontIcon
+                                            FontSize="12"
+                                            Glyph="{x:Bind ViewModel.SelectedModBlockAuthorGlyph, Mode=OneWay}" />
+                                        <TextBlock
+                                            FontSize="12"
+                                            Text="{x:Bind ViewModel.SelectedModBlockAuthorLabel, Mode=OneWay}" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
 
                             <!--  Stats row  -->
                             <Grid
@@ -1221,77 +1267,471 @@
                                 x:Name="PreferencesButton"
                                 Grid.Row="0"
                                 Grid.Column="3"
-                                Height="32"
                                 Width="36"
-                                Padding="0"
+                                Height="32"
                                 Margin="0,0,8,0"
+                                Padding="0"
                                 HorizontalAlignment="Right"
                                 VerticalAlignment="Center"
                                 Style="{ThemeResource DefaultButtonStyle}"
-                                ToolTipService.ToolTip="Download &amp; Installation Settings"
+                                ToolTipService.ToolTip="Store Preferences &amp; Blocklist"
                                 l:Uids.Uid="/GameBananaPage/PreferencesBtn">
                                 <FontIcon FontSize="15" Glyph="&#xE713;" />
                                 <Button.Flyout>
-                                    <Flyout Placement="BottomEdgeAlignedRight">
-                                        <StackPanel Width="320" Spacing="16" Padding="6,4">
-                                            <TextBlock
-                                                Text="Download &amp; Installation Preferences"
-                                                FontWeight="SemiBold"
-                                                FontSize="15"
-                                                l:Uids.Uid="/GameBananaPage/PreferencesTitle" />
+                                    <Flyout x:Name="PreferencesFlyout" Placement="BottomEdgeAlignedRight">
+                                        <Flyout.FlyoutPresenterStyle>
+                                            <Style TargetType="FlyoutPresenter">
+                                                <Setter Property="MaxWidth" Value="440" />
+                                                <Setter Property="Padding" Value="0" />
+                                                <Setter Property="CornerRadius" Value="8" />
+                                            </Style>
+                                        </Flyout.FlyoutPresenterStyle>
+                                        <Grid Width="400">
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
 
+                                            <!--  Header  -->
+                                            <StackPanel Grid.Row="0" Padding="16,14,16,12">
+                                                <TextBlock
+                                                    FontSize="15"
+                                                    FontWeight="SemiBold"
+                                                    Text="Store Preferences"
+                                                    l:Uids.Uid="/GameBananaPage/PreferencesTitle" />
+                                                <tkcontrols:Segmented
+                                                    x:Name="PreferencesSegmented"
+                                                    Margin="0,10,0,0"
+                                                    HorizontalAlignment="Stretch"
+                                                    SelectedIndex="0"
+                                                    SelectionChanged="PreferencesSegmented_SelectionChanged">
+                                                    <tkcontrols:SegmentedItem
+                                                        Content="Download &amp; Install"
+                                                        l:Uids.Uid="/GameBananaPage/PrefsTabDownload" />
+                                                    <tkcontrols:SegmentedItem Content="{x:Bind ViewModel.BlocklistMainTabLabel, Mode=OneWay}" />
+                                                </tkcontrols:Segmented>
+                                            </StackPanel>
 
-                                            <TextBlock
-                                                FontWeight="SemiBold"
-                                                Text="Fallback to 'Other' Category"
-                                                l:Uids.Uid="/GameBananaPage/FallbackToOtherTitle" />
+                                            <Border
+                                                Grid.Row="1"
+                                                Height="1"
+                                                Background="{ThemeResource CardStrokeColorDefaultBrush}" />
 
-                                            <ToggleSwitch
-                                                IsOn="{x:Bind ViewModel.FallbackToOtherCategoryOnUnmatched, Mode=TwoWay}"
-                                                l:Uids.Uid="/Controls/ToggleSwitch" />
-                                            <TextBlock
-                                                Margin="0,-8,0,0"
-                                                FontSize="12"
-                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                Text="Save to 'Other' when category is not matched"
-                                                TextWrapping="Wrap"
-                                                l:Uids.Uid="/GameBananaPage/FallbackToOtherDesc" />
+                                            <!--  Tab Content  -->
+                                            <Grid Grid.Row="2" Padding="16,12,16,14">
+                                                <!--  Tab 0: Download & Install  -->
+                                                <StackPanel x:Name="PrefsDownloadPanel" Spacing="8">
+                                                    <Border
+                                                        Padding="12,10"
+                                                        Background="{ThemeResource GbCardBackground}"
+                                                        CornerRadius="8">
+                                                        <Grid ColumnSpacing="12">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <StackPanel Grid.Column="0" Spacing="3">
+                                                                <TextBlock
+                                                                    FontWeight="SemiBold"
+                                                                    Text="Fallback to 'Other' Category"
+                                                                    l:Uids.Uid="/GameBananaPage/FallbackToOtherTitle" />
+                                                                <TextBlock
+                                                                    FontSize="12"
+                                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                                    Text="Save to 'Other' when category is not matched"
+                                                                    TextWrapping="Wrap"
+                                                                    l:Uids.Uid="/GameBananaPage/FallbackToOtherDesc" />
+                                                            </StackPanel>
+                                                            <ToggleSwitch
+                                                                Grid.Column="1"
+                                                                MinWidth="0"
+                                                                VerticalAlignment="Center"
+                                                                IsOn="{x:Bind ViewModel.FallbackToOtherCategoryOnUnmatched, Mode=TwoWay}"
+                                                                OffContent=""
+                                                                OnContent="" />
+                                                        </Grid>
+                                                    </Border>
 
+                                                    <Border
+                                                        Padding="12,10"
+                                                        Background="{ThemeResource GbCardBackground}"
+                                                        CornerRadius="8">
+                                                        <Grid ColumnSpacing="12">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <StackPanel Grid.Column="0" Spacing="3">
+                                                                <TextBlock
+                                                                    FontWeight="SemiBold"
+                                                                    Text="Auto-Enable After Installation"
+                                                                    l:Uids.Uid="/GameBananaPage/AutoEnableTitle" />
+                                                                <TextBlock
+                                                                    FontSize="12"
+                                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                                    Text="Automatically enable mods after silent install"
+                                                                    TextWrapping="Wrap"
+                                                                    l:Uids.Uid="/GameBananaPage/AutoEnableDesc" />
+                                                            </StackPanel>
+                                                            <ToggleSwitch
+                                                                Grid.Column="1"
+                                                                MinWidth="0"
+                                                                VerticalAlignment="Center"
+                                                                IsOn="{x:Bind ViewModel.AutoEnableAfterSilentInstall, Mode=TwoWay}"
+                                                                OffContent=""
+                                                                OnContent="" />
+                                                        </Grid>
+                                                    </Border>
 
-                                            <TextBlock
-                                                Margin="0,8,0,0"
-                                                FontWeight="SemiBold"
-                                                Text="Auto-Enable After Installation"
-                                                l:Uids.Uid="/GameBananaPage/AutoEnableTitle" />
+                                                    <Border
+                                                        Padding="12,10"
+                                                        Background="{ThemeResource GbCardBackground}"
+                                                        CornerRadius="8">
+                                                        <Grid ColumnSpacing="12">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <StackPanel Grid.Column="0" Spacing="3">
+                                                                <TextBlock
+                                                                    FontWeight="SemiBold"
+                                                                    Text="Delete Archive After Installation"
+                                                                    l:Uids.Uid="/GameBananaPage/DeleteArchiveTitle" />
+                                                                <TextBlock
+                                                                    FontSize="12"
+                                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                                    Text="Automatically delete downloaded archive file after successful installation to save disk space"
+                                                                    TextWrapping="Wrap"
+                                                                    l:Uids.Uid="/GameBananaPage/DeleteArchiveDesc" />
+                                                            </StackPanel>
+                                                            <ToggleSwitch
+                                                                Grid.Column="1"
+                                                                MinWidth="0"
+                                                                VerticalAlignment="Center"
+                                                                IsOn="{x:Bind ViewModel.DeleteArchiveAfterInstall, Mode=TwoWay}"
+                                                                OffContent=""
+                                                                OnContent="" />
+                                                        </Grid>
+                                                    </Border>
+                                                </StackPanel>
 
-                                            <ToggleSwitch
-                                                IsOn="{x:Bind ViewModel.AutoEnableAfterSilentInstall, Mode=TwoWay}"
-                                                l:Uids.Uid="/Controls/ToggleSwitch" />
-                                            <TextBlock
-                                                Margin="0,-8,0,0"
-                                                FontSize="12"
-                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                Text="Automatically enable mods after silent install"
-                                                TextWrapping="Wrap"
-                                                l:Uids.Uid="/GameBananaPage/AutoEnableDesc" />
+                                                <!--  Tab 1: Blocklist  -->
+                                                <StackPanel
+                                                    x:Name="PrefsBlocklistPanel"
+                                                    Spacing="8"
+                                                    Visibility="Collapsed">
+                                                    <!--  Display Policy Card  -->
+                                                    <Border
+                                                        Padding="12,10"
+                                                        Background="{ThemeResource GbCardBackground}"
+                                                        CornerRadius="8">
+                                                        <StackPanel Spacing="8">
+                                                            <Grid>
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="*" />
+                                                                    <ColumnDefinition Width="Auto" />
+                                                                </Grid.ColumnDefinitions>
+                                                                <TextBlock
+                                                                    Grid.Column="0"
+                                                                    VerticalAlignment="Center"
+                                                                    FontWeight="SemiBold"
+                                                                    Text="Display Policy"
+                                                                    l:Uids.Uid="/GameBananaPage/BlocklistPolicyTitle" />
+                                                                <Border
+                                                                    Grid.Column="1"
+                                                                    Padding="8,2"
+                                                                    VerticalAlignment="Center"
+                                                                    Background="{ThemeResource GbModPillBackground}"
+                                                                    CornerRadius="8">
+                                                                    <TextBlock
+                                                                        FontSize="11"
+                                                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                                        Text="Global"
+                                                                        l:Uids.Uid="/GameBananaPage/BlocklistGlobalScopeBadge" />
+                                                                </Border>
+                                                            </Grid>
+                                                            <tkcontrols:Segmented
+                                                                HorizontalAlignment="Stretch"
+                                                                SelectedIndex="{x:Bind ViewModel.BlocklistPolicyIndex, Mode=TwoWay}">
+                                                                <tkcontrols:SegmentedItem
+                                                                    Content="Blur Covers"
+                                                                    l:Uids.Uid="/GameBananaPage/BlocklistPolicyBlur" />
+                                                                <tkcontrols:SegmentedItem
+                                                                    Content="Hide Mods"
+                                                                    l:Uids.Uid="/GameBananaPage/BlocklistPolicyHide" />
+                                                            </tkcontrols:Segmented>
+                                                        </StackPanel>
+                                                    </Border>
 
+                                                    <!--  Authors / Keywords Sub-tabs  -->
+                                                    <tkcontrols:Segmented
+                                                        x:Name="BlocklistTypeSegmented"
+                                                        HorizontalAlignment="Stretch"
+                                                        SelectedIndex="0"
+                                                        SelectionChanged="BlocklistTypeSegmented_SelectionChanged">
+                                                        <tkcontrols:SegmentedItem Content="{x:Bind ViewModel.BlocklistAuthorsTabLabel, Mode=OneWay}" />
+                                                        <tkcontrols:SegmentedItem Content="{x:Bind ViewModel.BlocklistKeywordsTabLabel, Mode=OneWay}" />
+                                                    </tkcontrols:Segmented>
 
-                                            <TextBlock
-                                                Margin="0,8,0,0"
-                                                FontWeight="SemiBold"
-                                                Text="Delete Archive After Installation"
-                                                l:Uids.Uid="/GameBananaPage/DeleteArchiveTitle" />
-                                            <ToggleSwitch
-                                                IsOn="{x:Bind ViewModel.DeleteArchiveAfterInstall, Mode=TwoWay}"
-                                                l:Uids.Uid="/Controls/ToggleSwitch" />
-                                            <TextBlock
-                                                Margin="0,-8,0,0"
-                                                FontSize="12"
-                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                Text="Automatically delete downloaded archive file after successful installation to save disk space"
-                                                TextWrapping="Wrap"
-                                                l:Uids.Uid="/GameBananaPage/DeleteArchiveDesc" />
-                                        </StackPanel>
+                                                    <!--  Sub-tab 0: Blocked Authors  -->
+                                                    <StackPanel x:Name="BlocklistAuthorsPanel" Spacing="8">
+                                                        <Grid ColumnSpacing="6">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBox
+                                                                Grid.Column="0"
+                                                                KeyDown="BlockedAuthorInput_KeyDown"
+                                                                PlaceholderText="Author name or GameBanana profile URL..."
+                                                                Text="{x:Bind ViewModel.NewBlockedAuthorInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                                l:Uids.Uid="/GameBananaPage/BlocklistAuthorInput" />
+                                                            <Button
+                                                                Grid.Column="1"
+                                                                VerticalAlignment="Stretch"
+                                                                Command="{x:Bind ViewModel.AddBlockedAuthorFromInputCommand}"
+                                                                Content="Add"
+                                                                Style="{ThemeResource AccentButtonStyle}"
+                                                                l:Uids.Uid="/GameBananaPage/BlocklistAddBtn" />
+                                                        </Grid>
+
+                                                        <StackPanel
+                                                            Padding="12,18"
+                                                            HorizontalAlignment="Center"
+                                                            Spacing="6"
+                                                            Visibility="{x:Bind ViewModel.HasNoBlockedAuthors, Mode=OneWay}">
+                                                            <FontIcon
+                                                                FontSize="22"
+                                                                Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                                                Glyph="&#xE8F8;" />
+                                                            <TextBlock
+                                                                FontSize="12"
+                                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                                Text="No blocked authors yet. Right-click a mod card to block quickly."
+                                                                TextAlignment="Center"
+                                                                TextWrapping="Wrap"
+                                                                l:Uids.Uid="/GameBananaPage/BlocklistAuthorsEmptyHint" />
+                                                        </StackPanel>
+
+                                                        <ListView
+                                                            MaxHeight="210"
+                                                            ContainerContentChanging="BlockedAuthorsList_ContainerContentChanging"
+                                                            ItemsSource="{x:Bind ViewModel.BlockedAuthors}"
+                                                            SelectionMode="None"
+                                                            Visibility="{x:Bind ViewModel.HasBlockedAuthors, Mode=OneWay}">
+                                                            <ListView.ItemContainerStyle>
+                                                                <Style TargetType="ListViewItem">
+                                                                    <Setter Property="Padding" Value="0" />
+                                                                    <Setter Property="Margin" Value="0,0,0,4" />
+                                                                    <Setter Property="MinHeight" Value="0" />
+                                                                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                                                    <Setter Property="Template">
+                                                                        <Setter.Value>
+                                                                            <ControlTemplate TargetType="ListViewItem">
+                                                                                <ListViewItemPresenter
+                                                                                    Background="Transparent"
+                                                                                    ContentMargin="0"
+                                                                                    PointerOverBackground="Transparent"
+                                                                                    PressedBackground="Transparent"
+                                                                                    SelectedBackground="Transparent" />
+                                                                            </ControlTemplate>
+                                                                        </Setter.Value>
+                                                                    </Setter>
+                                                                </Style>
+                                                            </ListView.ItemContainerStyle>
+                                                            <ListView.ItemTemplate>
+                                                                <DataTemplate x:DataType="gbmodels:GbBlockedAuthorDisplayItem">
+                                                                    <Border
+                                                                        Padding="10,6"
+                                                                        Background="{ThemeResource GbCardBackground}"
+                                                                        CornerRadius="6">
+                                                                        <Grid ColumnSpacing="8">
+                                                                            <Grid.ColumnDefinitions>
+                                                                                <ColumnDefinition Width="Auto" />
+                                                                                <ColumnDefinition Width="*" />
+                                                                                <ColumnDefinition Width="Auto" />
+                                                                            </Grid.ColumnDefinitions>
+                                                                            <PersonPicture
+                                                                                Grid.Column="0"
+                                                                                Width="24"
+                                                                                Height="24"
+                                                                                DisplayName="{x:Bind DisplayName}"
+                                                                                ProfilePicture="{x:Bind AvatarImage, Mode=OneWay}" />
+                                                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                                                <TextBlock
+                                                                                    FontSize="13"
+                                                                                    FontWeight="SemiBold"
+                                                                                    Text="{x:Bind DisplayName}"
+                                                                                    TextTrimming="CharacterEllipsis" />
+                                                                                <TextBlock
+                                                                                    FontSize="11"
+                                                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                                                    Text="{x:Bind SecondaryText}" />
+                                                                            </StackPanel>
+                                                                            <Button
+                                                                                Grid.Column="2"
+                                                                                Width="28"
+                                                                                Height="28"
+                                                                                Padding="0"
+                                                                                VerticalAlignment="Center"
+                                                                                Click="RemoveBlockedAuthor_Click"
+                                                                                Style="{ThemeResource SubtleButtonStyle}"
+                                                                                Tag="{x:Bind}">
+                                                                                <ToolTipService.ToolTip>
+                                                                                    <ToolTip Content="Remove" l:Uids.Uid="/GameBananaPage/RemoveToolTip" />
+                                                                                </ToolTipService.ToolTip>
+                                                                                <FontIcon FontSize="11" Glyph="&#xE711;" />
+                                                                            </Button>
+                                                                        </Grid>
+                                                                    </Border>
+                                                                </DataTemplate>
+                                                            </ListView.ItemTemplate>
+                                                        </ListView>
+
+                                                        <Button
+                                                            HorizontalAlignment="Right"
+                                                            Content="Clear Authors"
+                                                            FontSize="12"
+                                                            Style="{ThemeResource SubtleButtonStyle}"
+                                                            Visibility="{x:Bind ViewModel.HasBlockedAuthors, Mode=OneWay}"
+                                                            l:Uids.Uid="/GameBananaPage/BlocklistClearAuthorsBtn">
+                                                            <Button.Flyout>
+                                                                <Flyout x:Name="ClearAuthorsConfirmFlyout">
+                                                                    <StackPanel MaxWidth="220" Spacing="10">
+                                                                        <TextBlock
+                                                                            Text="Remove all blocked authors from the global blocklist?"
+                                                                            TextWrapping="Wrap"
+                                                                            l:Uids.Uid="/GameBananaPage/BlocklistClearAuthorsConfirmText" />
+                                                                        <Button
+                                                                            HorizontalAlignment="Right"
+                                                                            Click="ConfirmClearBlockedAuthors_Click"
+                                                                            Content="Confirm Clear"
+                                                                            Style="{ThemeResource AccentButtonStyle}"
+                                                                            l:Uids.Uid="/GameBananaPage/BlocklistConfirmClearBtn" />
+                                                                    </StackPanel>
+                                                                </Flyout>
+                                                            </Button.Flyout>
+                                                        </Button>
+                                                    </StackPanel>
+
+                                                    <!--  Sub-tab 1: Blocked Keywords  -->
+                                                    <StackPanel
+                                                        x:Name="BlocklistKeywordsPanel"
+                                                        Spacing="8"
+                                                        Visibility="Collapsed">
+                                                        <Grid ColumnSpacing="6">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBox
+                                                                Grid.Column="0"
+                                                                KeyDown="BlockedKeywordInput_KeyDown"
+                                                                PlaceholderText="Title or tag keywords (comma-separated)..."
+                                                                Text="{x:Bind ViewModel.NewBlockedKeywordInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                                l:Uids.Uid="/GameBananaPage/BlocklistKeywordInput" />
+                                                            <Button
+                                                                Grid.Column="1"
+                                                                VerticalAlignment="Stretch"
+                                                                Command="{x:Bind ViewModel.AddBlockedKeywordFromInputCommand}"
+                                                                Content="Add"
+                                                                Style="{ThemeResource AccentButtonStyle}"
+                                                                l:Uids.Uid="/GameBananaPage/BlocklistAddBtn" />
+                                                        </Grid>
+
+                                                        <StackPanel
+                                                            Padding="12,18"
+                                                            HorizontalAlignment="Center"
+                                                            Spacing="6"
+                                                            Visibility="{x:Bind ViewModel.HasNoBlockedKeywords, Mode=OneWay}">
+                                                            <FontIcon
+                                                                FontSize="22"
+                                                                Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                                                Glyph="&#xE721;" />
+                                                            <TextBlock
+                                                                FontSize="12"
+                                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                                Text="No blocked keywords yet. Matches mod titles and tags (case-insensitive)."
+                                                                TextAlignment="Center"
+                                                                TextWrapping="Wrap"
+                                                                l:Uids.Uid="/GameBananaPage/BlocklistKeywordsEmptyHint" />
+                                                        </StackPanel>
+
+                                                        <ScrollViewer
+                                                            MaxHeight="210"
+                                                            VerticalScrollBarVisibility="Auto"
+                                                            Visibility="{x:Bind ViewModel.HasBlockedKeywords, Mode=OneWay}">
+                                                            <ItemsRepeater ItemsSource="{x:Bind ViewModel.BlockedKeywords}">
+                                                                <ItemsRepeater.Layout>
+                                                                    <StackLayout Spacing="4" />
+                                                                </ItemsRepeater.Layout>
+                                                                <ItemsRepeater.ItemTemplate>
+                                                                    <DataTemplate x:DataType="x:String">
+                                                                        <Border
+                                                                            Padding="10,6"
+                                                                            Background="{ThemeResource GbCardBackground}"
+                                                                            CornerRadius="6">
+                                                                            <Grid ColumnSpacing="8">
+                                                                                <Grid.ColumnDefinitions>
+                                                                                    <ColumnDefinition Width="*" />
+                                                                                    <ColumnDefinition Width="Auto" />
+                                                                                </Grid.ColumnDefinitions>
+                                                                                <TextBlock
+                                                                                    Grid.Column="0"
+                                                                                    VerticalAlignment="Center"
+                                                                                    FontSize="13"
+                                                                                    Text="{x:Bind}"
+                                                                                    TextTrimming="CharacterEllipsis" />
+                                                                                <Button
+                                                                                    Grid.Column="1"
+                                                                                    Width="28"
+                                                                                    Height="28"
+                                                                                    Padding="0"
+                                                                                    VerticalAlignment="Center"
+                                                                                    Click="RemoveBlockedKeyword_Click"
+                                                                                    Style="{ThemeResource SubtleButtonStyle}"
+                                                                                    Tag="{x:Bind}">
+                                                                                    <ToolTipService.ToolTip>
+                                                                                        <ToolTip Content="Remove" l:Uids.Uid="/GameBananaPage/RemoveToolTip" />
+                                                                                    </ToolTipService.ToolTip>
+                                                                                    <FontIcon FontSize="11" Glyph="&#xE711;" />
+                                                                                </Button>
+                                                                            </Grid>
+                                                                        </Border>
+                                                                    </DataTemplate>
+                                                                </ItemsRepeater.ItemTemplate>
+                                                            </ItemsRepeater>
+                                                        </ScrollViewer>
+
+                                                        <Button
+                                                            HorizontalAlignment="Right"
+                                                            Content="Clear Keywords"
+                                                            FontSize="12"
+                                                            Style="{ThemeResource SubtleButtonStyle}"
+                                                            Visibility="{x:Bind ViewModel.HasBlockedKeywords, Mode=OneWay}"
+                                                            l:Uids.Uid="/GameBananaPage/BlocklistClearKeywordsBtn">
+                                                            <Button.Flyout>
+                                                                <Flyout x:Name="ClearKeywordsConfirmFlyout">
+                                                                    <StackPanel MaxWidth="220" Spacing="10">
+                                                                        <TextBlock
+                                                                            Text="Remove all blocked keywords from the global blocklist?"
+                                                                            TextWrapping="Wrap"
+                                                                            l:Uids.Uid="/GameBananaPage/BlocklistClearKeywordsConfirmText" />
+                                                                        <Button
+                                                                            HorizontalAlignment="Right"
+                                                                            Click="ConfirmClearBlockedKeywords_Click"
+                                                                            Content="Confirm Clear"
+                                                                            Style="{ThemeResource AccentButtonStyle}"
+                                                                            l:Uids.Uid="/GameBananaPage/BlocklistConfirmClearBtn" />
+                                                                    </StackPanel>
+                                                                </Flyout>
+                                                            </Button.Flyout>
+                                                        </Button>
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Grid>
                                     </Flyout>
                                 </Button.Flyout>
                             </Button>
@@ -1375,8 +1815,7 @@
                                     HorizontalAlignment="Center"
                                     FontSize="13"
                                     Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                                    Text="Try different keywords or browse categories"
-                                    l:Uids.Uid="/GameBananaPage/NoModsFoundTip" />
+                                    Text="{x:Bind ViewModel.NoResultsTipText, Mode=OneWay}" />
                             </StackPanel>
                         </StackPanel>
 

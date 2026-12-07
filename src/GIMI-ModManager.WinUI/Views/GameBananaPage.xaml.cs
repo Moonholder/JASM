@@ -1,12 +1,15 @@
 using System.Collections.Specialized;
+using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.Services.GameBanana.Models;
-using GIMI_ModManager.WinUI.ViewModels;
 using GIMI_ModManager.WinUI.Models.GameBanana;
+using GIMI_ModManager.WinUI.ViewModels;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.Web.WebView2.Core;
+using Windows.System;
 
 namespace GIMI_ModManager.WinUI.Views;
 
@@ -61,7 +64,7 @@ public sealed partial class GameBananaPage : Page
 
     private void Mods_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
-        if (e.Action is NotifyCollectionChangedAction.Add or NotifyCollectionChangedAction.Reset)
+        if (e.Action is NotifyCollectionChangedAction.Add or NotifyCollectionChangedAction.Remove or NotifyCollectionChangedAction.Reset)
         {
             // Debounce: wait for layout to settle, then check if viewport needs more content
             _viewportFillTimer?.Stop();
@@ -584,6 +587,9 @@ public sealed partial class GameBananaPage : Page
 
     private void ModCard_PointerPressed(object sender, PointerRoutedEventArgs e)
     {
+        if (e.GetCurrentPoint(null).Properties.IsRightButtonPressed)
+            return;
+
         if (sender is UIElement element)
         {
             element.CenterPoint = new System.Numerics.Vector3((float)(element.RenderSize.Width / 2), (float)(element.RenderSize.Height / 2), 0f);
@@ -591,6 +597,135 @@ public sealed partial class GameBananaPage : Page
             element.Scale = new System.Numerics.Vector3(0.98f, 0.98f, 1f);
             element.Translation = new System.Numerics.Vector3(0f, 0f, 0f);
         }
+    }
+
+    private void ModCard_ContextRequested(UIElement sender, ContextRequestedEventArgs args)
+    {
+        if (sender is not FrameworkElement anchor || anchor.DataContext is not GbModDisplayItem mod)
+            return;
+
+        var localizer = App.GetService<ILanguageLocalizer>();
+        var canBlock = ViewModel.CanBlockModAuthor(mod);
+        var isBlocked = ViewModel.IsModAuthorBlocked(mod);
+
+        var blockText = isBlocked
+            ? string.Format(
+                localizer.GetLocalizedStringOrDefault("/GameBananaPage/UnblockAuthorMenuFormat", "Unblock author \"{0}\""),
+                mod.AuthorName)
+            : string.Format(
+                localizer.GetLocalizedStringOrDefault("/GameBananaPage/BlockAuthorMenuFormat", "Block author \"{0}\""),
+                mod.AuthorName);
+
+        var toggleItem = new MenuFlyoutItem
+        {
+            Text = blockText,
+            Icon = new FontIcon { Glyph = isBlocked ? "\uE8FB" : "\uE8F8" },
+            IsEnabled = canBlock
+        };
+        toggleItem.Click += (_, _) => ViewModel.ToggleBlockModAuthorCommand.Execute(mod);
+
+        var manageItem = new MenuFlyoutItem
+        {
+            Text = localizer.GetLocalizedStringOrDefault("/GameBananaPage/ManageBlocklistMenu", "Manage Blocklist..."),
+            Icon = new FontIcon { Glyph = "\uE713" }
+        };
+        manageItem.Click += (_, _) =>
+        {
+            if (PreferencesSegmented != null)
+                PreferencesSegmented.SelectedIndex = 1;
+            PreferencesFlyout?.ShowAt(PreferencesButton);
+        };
+
+        var menu = new MenuFlyout();
+        menu.Items.Add(toggleItem);
+        menu.Items.Add(new MenuFlyoutSeparator());
+        menu.Items.Add(manageItem);
+
+        if (args.TryGetPosition(anchor, out var position))
+        {
+            menu.ShowAt(anchor, new FlyoutShowOptions { Position = position });
+        }
+        else
+        {
+            menu.ShowAt(anchor);
+        }
+
+        args.Handled = true;
+    }
+
+    private void PreferencesSegmented_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (PrefsDownloadPanel == null || PrefsBlocklistPanel == null || PreferencesSegmented == null)
+            return;
+
+        var showBlocklist = PreferencesSegmented.SelectedIndex == 1;
+        PrefsDownloadPanel.Visibility = showBlocklist ? Visibility.Collapsed : Visibility.Visible;
+        PrefsBlocklistPanel.Visibility = showBlocklist ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void BlocklistTypeSegmented_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (BlocklistAuthorsPanel == null || BlocklistKeywordsPanel == null || BlocklistTypeSegmented == null)
+            return;
+
+        var showKeywords = BlocklistTypeSegmented.SelectedIndex == 1;
+        BlocklistAuthorsPanel.Visibility = showKeywords ? Visibility.Collapsed : Visibility.Visible;
+        BlocklistKeywordsPanel.Visibility = showKeywords ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void BlockedAuthorInput_KeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key != VirtualKey.Enter)
+            return;
+
+        ViewModel.AddBlockedAuthorFromInputCommand.Execute(null);
+        e.Handled = true;
+    }
+
+    private void BlockedKeywordInput_KeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key != VirtualKey.Enter)
+            return;
+
+        ViewModel.AddBlockedKeywordFromInputCommand.Execute(null);
+        e.Handled = true;
+    }
+
+    private void BlockedAuthorsList_ContainerContentChanging(ListViewBase sender, ContainerContentChangingEventArgs args)
+    {
+        if (args.InRecycleQueue) return;
+        if (args.Item is GbBlockedAuthorDisplayItem { AvatarImage: null } item)
+        {
+            item.LoadAvatar();
+        }
+    }
+
+    private void RemoveBlockedAuthor_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: GbBlockedAuthorDisplayItem item })
+        {
+            ViewModel.RemoveBlockedAuthorCommand.Execute(item);
+        }
+    }
+
+    private void RemoveBlockedKeyword_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string keyword })
+        {
+            ViewModel.RemoveBlockedKeywordCommand.Execute(keyword);
+        }
+    }
+
+    private void ConfirmClearBlockedAuthors_Click(object sender, RoutedEventArgs e)
+    {
+        ClearAuthorsConfirmFlyout?.Hide();
+        ViewModel.ClearBlockedAuthorsCommand.Execute(null);
+    }
+
+    private void ConfirmClearBlockedKeywords_Click(object sender, RoutedEventArgs e)
+    {
+        ClearKeywordsConfirmFlyout?.Hide();
+        ViewModel.ClearBlockedKeywordsCommand.Execute(null);
     }
 
     private void ModCard_PointerReleased(object sender, PointerRoutedEventArgs e)

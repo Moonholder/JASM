@@ -13,6 +13,7 @@ using GIMI_ModManager.WinUI.Contracts.Services;
 using GIMI_ModManager.WinUI.Contracts.ViewModels;
 using GIMI_ModManager.WinUI.Models.GameBanana;
 using GIMI_ModManager.WinUI.Models.Settings;
+using GIMI_ModManager.WinUI.Services;
 using GIMI_ModManager.WinUI.Services.AppManagement;
 using GIMI_ModManager.WinUI.Services.ModHandling;
 using GIMI_ModManager.WinUI.Services.Notifications;
@@ -43,9 +44,14 @@ public partial class GameBananaVM : ObservableRecipient, INavigationAware
     private bool _hasMorePages = true;
     private CancellationTokenSource? _loadCts;
     private readonly SemaphoreSlim _loadLock = new(1, 1);
+    private readonly object _blocklistLock = new();
+    private readonly List<GbBlockedAuthorEntry> _blockedAuthorEntries = new();
+    private readonly List<string> _blockedKeywordEntries = new();
     private const int MinItemsPerLoad = 10;
     private const int MaxBackfillIterations = 5;
     private bool _settingsLoaded;
+    private bool _suppressBlocklistPolicySync;
+    private int _hiddenByBlocklistCount;
 
     // Guards against stale detail responses when the user quickly opens A then B.
     private int _detailRequestId;
@@ -75,6 +81,30 @@ public partial class GameBananaVM : ObservableRecipient, INavigationAware
     [ObservableProperty] private bool _fallbackToOtherCategoryOnUnmatched;
     [ObservableProperty] private bool _autoEnableAfterSilentInstall = true;
     [ObservableProperty] private bool _deleteArchiveAfterInstall = true;
+
+    // Store blocklist preferences (app-scoped)
+    [ObservableProperty] private GbBlocklistDisplayPolicy _blocklistPolicy = GbBlocklistDisplayPolicy.Blur;
+    [ObservableProperty] private int _blocklistPolicyIndex = 0;
+    [ObservableProperty] private string _newBlockedAuthorInput = string.Empty;
+    [ObservableProperty] private string _newBlockedKeywordInput = string.Empty;
+    [ObservableProperty] private int _blockedAuthorsCount;
+    [ObservableProperty] private int _blockedKeywordsCount;
+    [ObservableProperty] private int _totalBlockedRuleCount;
+    [ObservableProperty] private Visibility _hasBlockedAuthors = Visibility.Collapsed;
+    [ObservableProperty] private Visibility _hasNoBlockedAuthors = Visibility.Visible;
+    [ObservableProperty] private Visibility _hasBlockedKeywords = Visibility.Collapsed;
+    [ObservableProperty] private Visibility _hasNoBlockedKeywords = Visibility.Visible;
+    [ObservableProperty] private Visibility _hasAnyBlockedRules = Visibility.Collapsed;
+    [ObservableProperty] private string _blocklistAuthorsTabLabel = string.Empty;
+    [ObservableProperty] private string _blocklistKeywordsTabLabel = string.Empty;
+    [ObservableProperty] private string _blocklistMainTabLabel = string.Empty;
+    [ObservableProperty] private string _noResultsTipText = string.Empty;
+
+    // Selected mod author block state in detail pane
+    [ObservableProperty] private bool _isSelectedModAuthorBlocked;
+    [ObservableProperty] private bool _canToggleSelectedModAuthorBlock;
+    [ObservableProperty] private string _selectedModBlockAuthorLabel = string.Empty;
+    [ObservableProperty] private string _selectedModBlockAuthorGlyph = "\uE8F8";
 
     // Inverted loading for visibility binding
     [ObservableProperty] private Visibility _isNotLoading = Visibility.Visible;
@@ -204,6 +234,8 @@ public partial class GameBananaVM : ObservableRecipient, INavigationAware
     public ObservableCollection<GbModDisplayItem> Mods { get; } = new();
     public ObservableCollection<GbPreviewImageItem> PreviewImages { get; } = new();
     public ObservableCollection<ModFileInfo> ModFiles { get; } = new();
+    public ObservableCollection<GbBlockedAuthorDisplayItem> BlockedAuthors { get; } = new();
+    public ObservableCollection<string> BlockedKeywords { get; } = new();
     public ObservableCollection<GbDownloadTask> DownloadQueue => _downloadSessionService.DownloadQueue;
     public ObservableCollection<SortOption> SortOptions { get; }
     public ObservableCollection<FilterOption<GbModelFilter>> ModelFilterOptions { get; }
@@ -212,6 +244,10 @@ public partial class GameBananaVM : ObservableRecipient, INavigationAware
     public GameBananaVM()
     {
         _selectedModName = _localizer.GetLocalizedStringOrDefault("/GameBananaPage/ModDetailTitle", "Mod Detail");
+        _noResultsTipText = _localizer.GetLocalizedStringOrDefault(
+            "/GameBananaPage/NoModsFoundTipDefault",
+            "Try different keywords or browse categories");
+        RefreshBlocklistUiSummary();
 
         SortOptions = new ObservableCollection<SortOption>
         {
@@ -324,12 +360,58 @@ public partial class GameBananaVM : ObservableRecipient, INavigationAware
             _logger.Warning(ex, "Failed to load GameBanana settings");
         }
 
+        try
+        {
+            var blocklistSettings = await _localSettingsService.ReadOrCreateSettingAsync<GameBananaBlocklistSettings>(
+                GameBananaBlocklistSettings.Key, SettingScope.App);
+
+            lock (_blocklistLock)
+            {
+                _blockedAuthorEntries.Clear();
+                if (blocklistSettings.BlockedAuthors is { Count: > 0 })
+                {
+                    _blockedAuthorEntries.AddRange(blocklistSettings.BlockedAuthors);
+                }
+
+                _blockedKeywordEntries.Clear();
+                if (blocklistSettings.BlockedKeywords is { Count: > 0 })
+                {
+                    foreach (var kw in blocklistSettings.BlockedKeywords)
+                    {
+                        if (!string.IsNullOrWhiteSpace(kw) &&
+                            !_blockedKeywordEntries.Contains(kw.Trim(), StringComparer.OrdinalIgnoreCase))
+                        {
+                            _blockedKeywordEntries.Add(kw.Trim());
+                        }
+                    }
+                }
+            }
+
+            _suppressBlocklistPolicySync = true;
+            try
+            {
+                BlocklistPolicy = blocklistSettings.DisplayPolicy;
+                BlocklistPolicyIndex = blocklistSettings.DisplayPolicy == GbBlocklistDisplayPolicy.Hide ? 1 : 0;
+            }
+            finally
+            {
+                _suppressBlocklistPolicySync = false;
+            }
+
+            SyncBlocklistCollectionsOnUi();
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning(ex, "Failed to load GameBanana blocklist settings");
+        }
+
         // Sync ComboBox selected items
         SelectedSortOption = SortOptions.FirstOrDefault(o => o.Value == SelectedSort) ?? SortOptions[0];
         SelectedModelFilterOption = ModelFilterOptions.FirstOrDefault(o => o.Value == ModelFilter) ?? ModelFilterOptions[1];
         SelectedNsfwPolicyOption = NsfwPolicyOptions.FirstOrDefault(o => o.Value == NsfwPolicy) ?? NsfwPolicyOptions[1];
 
         _settingsLoaded = true;
+        UpdateSelectedModBlockState();
     }
 
     private async Task SaveSettingsAsync()
@@ -367,6 +449,55 @@ public partial class GameBananaVM : ObservableRecipient, INavigationAware
     {
         if (!_settingsLoaded) return;
         _ = SaveSettingsAsync();
+    }
+
+    partial void OnBlocklistPolicyIndexChanged(int value)
+    {
+        if (_suppressBlocklistPolicySync || !_settingsLoaded)
+            return;
+
+        var newPolicy = value == 1 ? GbBlocklistDisplayPolicy.Hide : GbBlocklistDisplayPolicy.Blur;
+        if (BlocklistPolicy == newPolicy)
+            return;
+
+        var previousPolicy = BlocklistPolicy;
+        BlocklistPolicy = newPolicy;
+        _ = SaveBlocklistSettingsAsync();
+        ReapplyBlocklistToLoadedMods(
+            mightRevealHiddenItems: previousPolicy == GbBlocklistDisplayPolicy.Hide &&
+                                    newPolicy == GbBlocklistDisplayPolicy.Blur);
+    }
+
+    private async Task SaveBlocklistSettingsAsync()
+    {
+        try
+        {
+            GameBananaBlocklistSettings snapshot;
+            lock (_blocklistLock)
+            {
+                snapshot = new GameBananaBlocklistSettings
+                {
+                    DisplayPolicy = BlocklistPolicy,
+                    BlockedAuthors = _blockedAuthorEntries
+                        .Select(e => new GbBlockedAuthorEntry
+                        {
+                            AuthorId = e.AuthorId,
+                            AuthorName = e.AuthorName,
+                            AvatarUrl = e.AvatarUrl,
+                            BlockedAtUtc = e.BlockedAtUtc
+                        })
+                        .ToList(),
+                    BlockedKeywords = _blockedKeywordEntries.ToList()
+                };
+            }
+
+            await _localSettingsService.SaveSettingAsync(
+                GameBananaBlocklistSettings.Key, snapshot, SettingScope.App);
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning(ex, "Failed to save GameBanana blocklist settings");
+        }
     }
 
     // ── Sort / filter change ──
@@ -676,11 +807,13 @@ public partial class GameBananaVM : ObservableRecipient, INavigationAware
             {
                 _currentPage = 1;
                 _hasMorePages = true;
+                Interlocked.Exchange(ref _hiddenByBlocklistCount, 0);
                 _dispatcherQueue.TryEnqueue(() =>
                 {
                     Mods.Clear();
                     IsLoading = true;
                     HasNoResults = Visibility.Collapsed;
+                    UpdateNoResultsTipText();
                 });
             }
             else
@@ -735,6 +868,7 @@ public partial class GameBananaVM : ObservableRecipient, INavigationAware
                     IsLoading = false;
                     IsLoadingMore = false;
 
+                    UpdateNoResultsTipText();
                     HasNoResults = (!IsLoading && Mods.Count == 0 && !HasError)
                         ? Visibility.Visible
                         : Visibility.Collapsed;
@@ -807,7 +941,7 @@ public partial class GameBananaVM : ObservableRecipient, INavigationAware
     }
 
     /// <summary>
-    /// Applies NSFW and model-type filters to a list of display items.
+    /// Applies NSFW, model-type, and global blocklist filters to a list of display items.
     /// </summary>
     private List<GbModDisplayItem> ApplyFilters(List<GbModDisplayItem> items)
     {
@@ -819,27 +953,65 @@ public partial class GameBananaVM : ObservableRecipient, INavigationAware
         if (ModelFilter == GbModelFilter.ModsOnly)
             result = result.Where(i => i.ModelName == "Mod");
 
+        if (BlocklistPolicy == GbBlocklistDisplayPolicy.Hide)
+        {
+            var filtered = new List<GbModDisplayItem>();
+            var hiddenInBatch = 0;
+            foreach (var item in result)
+            {
+                if (item.IsBlocked)
+                {
+                    hiddenInBatch++;
+                }
+                else
+                {
+                    filtered.Add(item);
+                }
+            }
+
+            if (hiddenInBatch > 0)
+            {
+                Interlocked.Add(ref _hiddenByBlocklistCount, hiddenInBatch);
+            }
+
+            return filtered;
+        }
+
         return result.ToList();
     }
 
-    private GbModDisplayItem ToDisplayItem(ApiModRecord r) => new()
+    private GbModDisplayItem ToDisplayItem(ApiModRecord r)
     {
-        ModId = r.ModId,
-        Name = r.Name,
-        ModelName = r.ModelName,
-        ProfileUrl = r.ProfileUrl,
-        ThumbnailUrl = r.ThumbnailUrl ?? string.Empty,
-        AuthorName = r.Submitter?.Name ?? "Unknown",
-        AuthorAvatarUrl = r.Submitter?.AvatarUrl ?? string.Empty,
-        LikeCount = r.LikeCount,
-        DownloadCount = r.ViewCount, // API provides ViewCount, not downloads
-        CommentCount = r.PostCount,
-        DateAdded = r.DateAdded,
-        DateUpdated = r.DateModified,
-        IsNsfw = r.HasContentRatings,
-        NsfwPolicy = NsfwPolicy,
-        SfwThumbnailUrl = r.SfwThumbnailUrl ?? string.Empty,
-    };
+        var authorId = r.Submitter?.Id ?? 0;
+        var authorName = r.Submitter?.Name ?? GameBananaBlocklistMatcher.UnknownAuthorName;
+        var match = EvaluateBlocklist(authorId, authorName, r.Name, r.Tags);
+
+        return new GbModDisplayItem
+        {
+            ModId = r.ModId,
+            Name = r.Name,
+            ModelName = r.ModelName,
+            ProfileUrl = r.ProfileUrl,
+            ThumbnailUrl = r.ThumbnailUrl ?? string.Empty,
+            AuthorId = authorId,
+            AuthorName = authorName,
+            AuthorAvatarUrl = r.Submitter?.AvatarUrl ?? string.Empty,
+            Tags = r.Tags ?? [],
+            LikeCount = r.LikeCount,
+            DownloadCount = r.ViewCount, // API provides ViewCount, not downloads
+            CommentCount = r.PostCount,
+            DateAdded = r.DateAdded,
+            DateUpdated = r.DateModified,
+            IsNsfw = r.HasContentRatings,
+            NsfwPolicy = NsfwPolicy,
+            SfwThumbnailUrl = r.SfwThumbnailUrl ?? string.Empty,
+            IsBlocked = match.IsBlocked,
+            IsAuthorBlocked = match.MatchedAuthor,
+            IsKeywordBlocked = match.MatchedKeyword,
+            BlocklistPolicy = BlocklistPolicy,
+            BlockedBadgeText = GetBlockedBadgeText(),
+        };
+    }
 
     // ── Load more (pagination) ──
 
@@ -906,6 +1078,7 @@ public partial class GameBananaVM : ObservableRecipient, INavigationAware
         DetailErrorMessage = string.Empty;
         PreviewImages.Clear();
         ModFiles.Clear();
+        UpdateSelectedModBlockState();
 
         try
         {
@@ -1017,6 +1190,7 @@ public partial class GameBananaVM : ObservableRecipient, INavigationAware
                     }
 
                     HasModDetail = Visibility.Visible;
+                    UpdateSelectedModBlockState();
                 });
             }
             else
@@ -1205,8 +1379,10 @@ public partial class GameBananaVM : ObservableRecipient, INavigationAware
         DetailErrorMessage = string.Empty;
         PreviewImages.Clear();
         ModFiles.Clear();
+        UpdateSelectedModBlockState();
         SelectedPreviewFullImage = null;
         SelectedPreviewIndex = 0;
+        UpdateSelectedModBlockState();
     }
 
     /// <summary>
@@ -1267,6 +1443,436 @@ public partial class GameBananaVM : ObservableRecipient, INavigationAware
         {
             _logger.Error(ex, "Failed to open mod page in browser");
         }
+    }
+
+    // ── Blocklist management ──
+
+    public bool CanBlockModAuthor(GbModDisplayItem? mod) =>
+        mod is not null && GameBananaBlocklistMatcher.CanBlockAuthor(mod.AuthorId, mod.AuthorName);
+
+    public bool IsModAuthorBlocked(GbModDisplayItem? mod)
+    {
+        if (mod is null)
+            return false;
+
+        lock (_blocklistLock)
+        {
+            return GameBananaBlocklistMatcher.IsAuthorBlocked(mod.AuthorId, mod.AuthorName, _blockedAuthorEntries);
+        }
+    }
+
+    [RelayCommand]
+    private async Task ToggleBlockModAuthorAsync(GbModDisplayItem? mod)
+    {
+        if (mod is null)
+            return;
+
+        await ToggleBlockAuthorCoreAsync(mod.AuthorId, mod.AuthorName, mod.AuthorAvatarUrl);
+    }
+
+    [RelayCommand]
+    private async Task ToggleBlockSelectedModAuthorAsync()
+    {
+        if (SelectedMod is null && SelectedModDetail is null)
+            return;
+
+        var authorId = SelectedModDetail?.AuthorId > 0
+            ? SelectedModDetail.AuthorId
+            : SelectedMod?.AuthorId ?? 0;
+        var authorName = !string.IsNullOrWhiteSpace(SelectedModDetail?.AuthorName)
+            ? SelectedModDetail.AuthorName
+            : SelectedMod?.AuthorName;
+        var avatarUrl = !string.IsNullOrWhiteSpace(SelectedModDetail?.AuthorAvatarUrl)
+            ? SelectedModDetail.AuthorAvatarUrl
+            : SelectedMod?.AuthorAvatarUrl;
+
+        await ToggleBlockAuthorCoreAsync(authorId, authorName, avatarUrl);
+    }
+
+    private async Task ToggleBlockAuthorCoreAsync(int authorId, string? authorName, string? avatarUrl)
+    {
+        if (!GameBananaBlocklistMatcher.CanBlockAuthor(authorId, authorName))
+            return;
+
+        bool wasBlocked;
+        bool changed;
+        lock (_blocklistLock)
+        {
+            wasBlocked = GameBananaBlocklistMatcher.IsAuthorBlocked(authorId, authorName, _blockedAuthorEntries);
+            changed = wasBlocked
+                ? GameBananaBlocklistMatcher.RemoveBlockedAuthor(_blockedAuthorEntries, authorId, authorName)
+                : GameBananaBlocklistMatcher.UpsertBlockedAuthor(_blockedAuthorEntries, authorId, authorName, avatarUrl);
+        }
+
+        if (!changed)
+            return;
+
+        SyncBlocklistCollectionsOnUi();
+        await SaveBlocklistSettingsAsync();
+
+        var displayAuthor = string.IsNullOrWhiteSpace(authorName) ? $"ID #{authorId}" : authorName;
+        if (wasBlocked)
+        {
+            _notificationManager.ShowNotification(
+                _localizer.GetLocalizedStringOrDefault("/GameBananaPage/NotificationAuthorUnblockedTitle", "Author unblocked"),
+                string.Format(
+                    _localizer.GetLocalizedStringOrDefault("/GameBananaPage/NotificationAuthorUnblockedMsg", "Removed \"{0}\" from the store blocklist."),
+                    displayAuthor),
+                TimeSpan.FromSeconds(3));
+        }
+        else
+        {
+            _notificationManager.ShowNotification(
+                _localizer.GetLocalizedStringOrDefault("/GameBananaPage/NotificationAuthorBlockedTitle", "Author blocked"),
+                string.Format(
+                    _localizer.GetLocalizedStringOrDefault("/GameBananaPage/NotificationAuthorBlockedMsg", "\"{0}\" has been added to the global store blocklist."),
+                    displayAuthor),
+                TimeSpan.FromSeconds(3));
+        }
+
+        ReapplyBlocklistToLoadedMods(
+            mightRevealHiddenItems: wasBlocked && BlocklistPolicy == GbBlocklistDisplayPolicy.Hide);
+    }
+
+    [RelayCommand]
+    private async Task AddBlockedAuthorFromInputAsync()
+    {
+        if (!GameBananaBlocklistMatcher.TryParseAuthorInput(NewBlockedAuthorInput, out var authorId, out var authorName))
+            return;
+
+        bool added;
+        lock (_blocklistLock)
+        {
+            added = GameBananaBlocklistMatcher.UpsertBlockedAuthor(_blockedAuthorEntries, authorId, authorName, avatarUrl: null);
+        }
+
+        NewBlockedAuthorInput = string.Empty;
+        if (!added)
+            return;
+
+        SyncBlocklistCollectionsOnUi();
+        await SaveBlocklistSettingsAsync();
+        ReapplyBlocklistToLoadedMods(mightRevealHiddenItems: false);
+    }
+
+    [RelayCommand]
+    private async Task RemoveBlockedAuthorAsync(GbBlockedAuthorDisplayItem? item)
+    {
+        if (item is null)
+            return;
+
+        bool removed;
+        lock (_blocklistLock)
+        {
+            removed = GameBananaBlocklistMatcher.RemoveBlockedAuthor(_blockedAuthorEntries, item.AuthorId, item.AuthorName);
+        }
+
+        if (!removed)
+            return;
+
+        SyncBlocklistCollectionsOnUi();
+        await SaveBlocklistSettingsAsync();
+        ReapplyBlocklistToLoadedMods(mightRevealHiddenItems: BlocklistPolicy == GbBlocklistDisplayPolicy.Hide);
+    }
+
+    [RelayCommand]
+    private async Task AddBlockedKeywordFromInputAsync()
+    {
+        var raw = NewBlockedKeywordInput;
+        if (string.IsNullOrWhiteSpace(raw))
+            return;
+
+        int added;
+        lock (_blocklistLock)
+        {
+            added = GameBananaBlocklistMatcher.AddKeywords(_blockedKeywordEntries, raw);
+        }
+
+        NewBlockedKeywordInput = string.Empty;
+        if (added <= 0)
+            return;
+
+        SyncBlocklistCollectionsOnUi();
+        await SaveBlocklistSettingsAsync();
+        ReapplyBlocklistToLoadedMods(mightRevealHiddenItems: false);
+    }
+
+    [RelayCommand]
+    private async Task RemoveBlockedKeywordAsync(string? keyword)
+    {
+        if (string.IsNullOrWhiteSpace(keyword))
+            return;
+
+        bool removed;
+        lock (_blocklistLock)
+        {
+            removed = GameBananaBlocklistMatcher.RemoveKeyword(_blockedKeywordEntries, keyword);
+        }
+
+        if (!removed)
+            return;
+
+        SyncBlocklistCollectionsOnUi();
+        await SaveBlocklistSettingsAsync();
+        ReapplyBlocklistToLoadedMods(mightRevealHiddenItems: BlocklistPolicy == GbBlocklistDisplayPolicy.Hide);
+    }
+
+    [RelayCommand]
+    private async Task ClearBlockedAuthorsAsync()
+    {
+        bool hadItems;
+        lock (_blocklistLock)
+        {
+            hadItems = _blockedAuthorEntries.Count > 0;
+            _blockedAuthorEntries.Clear();
+        }
+
+        if (!hadItems)
+            return;
+
+        SyncBlocklistCollectionsOnUi();
+        await SaveBlocklistSettingsAsync();
+        ReapplyBlocklistToLoadedMods(mightRevealHiddenItems: BlocklistPolicy == GbBlocklistDisplayPolicy.Hide);
+    }
+
+    [RelayCommand]
+    private async Task ClearBlockedKeywordsAsync()
+    {
+        bool hadItems;
+        lock (_blocklistLock)
+        {
+            hadItems = _blockedKeywordEntries.Count > 0;
+            _blockedKeywordEntries.Clear();
+        }
+
+        if (!hadItems)
+            return;
+
+        SyncBlocklistCollectionsOnUi();
+        await SaveBlocklistSettingsAsync();
+        ReapplyBlocklistToLoadedMods(mightRevealHiddenItems: BlocklistPolicy == GbBlocklistDisplayPolicy.Hide);
+    }
+
+    private GbBlocklistMatchResult EvaluateBlocklist(
+        int authorId,
+        string? authorName,
+        string? modTitle,
+        IReadOnlyList<string>? modTags)
+    {
+        List<GbBlockedAuthorEntry> authorsSnapshot;
+        List<string> keywordsSnapshot;
+        lock (_blocklistLock)
+        {
+            if (_blockedAuthorEntries.Count == 0 && _blockedKeywordEntries.Count == 0)
+                return GbBlocklistMatchResult.None;
+
+            authorsSnapshot = _blockedAuthorEntries.ToList();
+            keywordsSnapshot = _blockedKeywordEntries.ToList();
+        }
+
+        return GameBananaBlocklistMatcher.Evaluate(
+            authorId, authorName, modTitle, modTags, authorsSnapshot, keywordsSnapshot);
+    }
+
+    private void ReapplyBlocklistToLoadedMods(bool mightRevealHiddenItems)
+    {
+        UpdateSelectedModBlockState();
+
+        if (mightRevealHiddenItems)
+        {
+            if (_gameId != null && _settingsLoaded)
+            {
+                _ = LoadModsAsync(reset: true);
+            }
+            return;
+        }
+
+        List<GbBlockedAuthorEntry> authorsSnapshot;
+        List<string> keywordsSnapshot;
+        lock (_blocklistLock)
+        {
+            authorsSnapshot = _blockedAuthorEntries.ToList();
+            keywordsSnapshot = _blockedKeywordEntries.ToList();
+        }
+
+        var policy = BlocklistPolicy;
+        var badgeText = GetBlockedBadgeText();
+
+        void ApplyOnUi()
+        {
+            for (var i = Mods.Count - 1; i >= 0; i--)
+            {
+                var item = Mods[i];
+                var match = GameBananaBlocklistMatcher.Evaluate(
+                    item.AuthorId, item.AuthorName, item.Name, item.Tags, authorsSnapshot, keywordsSnapshot);
+
+                if (policy == GbBlocklistDisplayPolicy.Hide && match.IsBlocked)
+                {
+                    item.ReleaseImages();
+                    Mods.RemoveAt(i);
+                    Interlocked.Increment(ref _hiddenByBlocklistCount);
+                    continue;
+                }
+
+                var wasBlurred = item.IsCoverBlurred;
+                item.IsBlocked = match.IsBlocked;
+                item.IsAuthorBlocked = match.MatchedAuthor;
+                item.IsKeywordBlocked = match.MatchedKeyword;
+                item.BlocklistPolicy = policy;
+                item.BlockedBadgeText = badgeText;
+
+                if (wasBlurred != item.IsCoverBlurred)
+                {
+                    item.LoadThumbnail();
+                }
+            }
+
+            UpdateNoResultsTipText();
+            HasNoResults = (!IsLoading && Mods.Count == 0 && !HasError)
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+        }
+
+        if (_dispatcherQueue != null)
+        {
+            _dispatcherQueue.TryEnqueue(ApplyOnUi);
+        }
+        else
+        {
+            ApplyOnUi();
+        }
+    }
+
+    private void SyncBlocklistCollectionsOnUi()
+    {
+        List<GbBlockedAuthorEntry> authorsSnapshot;
+        List<string> keywordsSnapshot;
+        lock (_blocklistLock)
+        {
+            authorsSnapshot = _blockedAuthorEntries.ToList();
+            keywordsSnapshot = _blockedKeywordEntries.ToList();
+        }
+
+        var byNameHint = _localizer.GetLocalizedStringOrDefault(
+            "/GameBananaPage/BlocklistAuthorByNameHint", "Matched by name");
+
+        void Update()
+        {
+            BlockedAuthors.Clear();
+            foreach (var entry in authorsSnapshot)
+            {
+                BlockedAuthors.Add(new GbBlockedAuthorDisplayItem
+                {
+                    AuthorId = entry.AuthorId,
+                    AuthorName = entry.AuthorName,
+                    AvatarUrl = entry.AvatarUrl ?? string.Empty,
+                    SecondaryText = entry.AuthorId > 0 ? $"ID: {entry.AuthorId}" : byNameHint
+                });
+            }
+
+            BlockedKeywords.Clear();
+            foreach (var kw in keywordsSnapshot)
+            {
+                BlockedKeywords.Add(kw);
+            }
+
+            RefreshBlocklistUiSummary();
+        }
+
+        if (_dispatcherQueue != null)
+        {
+            _dispatcherQueue.TryEnqueue(Update);
+        }
+        else
+        {
+            Update();
+        }
+    }
+
+    private void RefreshBlocklistUiSummary()
+    {
+        int authorCount;
+        int keywordCount;
+        lock (_blocklistLock)
+        {
+            authorCount = _blockedAuthorEntries.Count;
+            keywordCount = _blockedKeywordEntries.Count;
+        }
+
+        var total = authorCount + keywordCount;
+        BlockedAuthorsCount = authorCount;
+        BlockedKeywordsCount = keywordCount;
+        TotalBlockedRuleCount = total;
+
+        HasBlockedAuthors = authorCount > 0 ? Visibility.Visible : Visibility.Collapsed;
+        HasNoBlockedAuthors = authorCount == 0 ? Visibility.Visible : Visibility.Collapsed;
+        HasBlockedKeywords = keywordCount > 0 ? Visibility.Visible : Visibility.Collapsed;
+        HasNoBlockedKeywords = keywordCount == 0 ? Visibility.Visible : Visibility.Collapsed;
+        HasAnyBlockedRules = total > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        var blocklistBase = _localizer.GetLocalizedStringOrDefault("/GameBananaPage/PrefsTabBlocklist", "Blocklist");
+        var authorsBase = _localizer.GetLocalizedStringOrDefault("/GameBananaPage/BlocklistTabAuthors", "Authors");
+        var keywordsBase = _localizer.GetLocalizedStringOrDefault("/GameBananaPage/BlocklistTabKeywords", "Keywords");
+
+        BlocklistMainTabLabel = total > 0 ? $"{blocklistBase} ({total})" : blocklistBase;
+        BlocklistAuthorsTabLabel = authorCount > 0 ? $"{authorsBase} ({authorCount})" : authorsBase;
+        BlocklistKeywordsTabLabel = keywordCount > 0 ? $"{keywordsBase} ({keywordCount})" : keywordsBase;
+    }
+
+    private void UpdateSelectedModBlockState()
+    {
+        var authorId = SelectedModDetail?.AuthorId > 0
+            ? SelectedModDetail.AuthorId
+            : SelectedMod?.AuthorId ?? 0;
+        var authorName = !string.IsNullOrWhiteSpace(SelectedModDetail?.AuthorName)
+            ? SelectedModDetail.AuthorName
+            : SelectedMod?.AuthorName;
+
+        var canBlock = (SelectedMod is not null || SelectedModDetail is not null) &&
+                       GameBananaBlocklistMatcher.CanBlockAuthor(authorId, authorName);
+
+        bool isBlocked;
+        lock (_blocklistLock)
+        {
+            isBlocked = canBlock &&
+                        GameBananaBlocklistMatcher.IsAuthorBlocked(authorId, authorName, _blockedAuthorEntries);
+        }
+
+        void Update()
+        {
+            CanToggleSelectedModAuthorBlock = canBlock;
+            IsSelectedModAuthorBlocked = isBlocked;
+            SelectedModBlockAuthorLabel = isBlocked
+                ? _localizer.GetLocalizedStringOrDefault("/GameBananaPage/UnblockAuthorBtn", "Unblock")
+                : _localizer.GetLocalizedStringOrDefault("/GameBananaPage/BlockAuthorBtn", "Block Author");
+            SelectedModBlockAuthorGlyph = isBlocked ? "\uE8FB" : "\uE8F8";
+        }
+
+        if (_dispatcherQueue != null)
+        {
+            _dispatcherQueue.TryEnqueue(Update);
+        }
+        else
+        {
+            Update();
+        }
+    }
+
+    private string GetBlockedBadgeText() =>
+        _localizer.GetLocalizedStringOrDefault("/GameBananaPage/BlockedBadgeText", "Blocked");
+
+    private void UpdateNoResultsTipText()
+    {
+        var hidden = Volatile.Read(ref _hiddenByBlocklistCount);
+        NoResultsTipText = hidden > 0
+            ? string.Format(
+                _localizer.GetLocalizedStringOrDefault(
+                    "/GameBananaPage/NoModsFoundTipBlockedFormat",
+                    "Try different keywords or adjust your blocklist ({0} hidden)"),
+                hidden)
+            : _localizer.GetLocalizedStringOrDefault(
+                "/GameBananaPage/NoModsFoundTipDefault",
+                "Try different keywords or browse categories");
     }
 
     // ── Helpers ──

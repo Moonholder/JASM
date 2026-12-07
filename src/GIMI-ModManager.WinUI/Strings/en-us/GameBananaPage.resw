@@ -125,13 +125,13 @@
     <value>The target file is about to be downloaded and installed</value>
   </data>
   <data name="PreferencesBtn.ToolTipService.ToolTip" xml:space="preserve">
-    <value>Download &amp; Installation Settings</value>
+    <value>Store Preferences &amp; Blocklist</value>
   </data>
   <data name="PreferencesBtn.AutomationProperties.Name" xml:space="preserve">
-    <value>Download &amp; Installation Settings</value>
+    <value>Store Preferences &amp; Blocklist</value>
   </data>
   <data name="PreferencesTitle.Text" xml:space="preserve">
-    <value>Download &amp; Installation Preferences</value>
+    <value>Store Preferences</value>
   </data>
   <data name="FallbackToOtherTitle.Text" xml:space="preserve">
     <value>Fallback to 'Other' Category</value>
@@ -351,5 +351,98 @@
   </data>
   <data name="GbUpdateWindow_IgnoreAndCloseBtn.ToolTipService.ToolTip" xml:space="preserve">
     <value>Ignore this update and close window</value>
+  </data>
+  <data name="PrefsTabDownload.Content" xml:space="preserve">
+    <value>Download &amp; Install</value>
+  </data>
+  <data name="PrefsTabBlocklist" xml:space="preserve">
+    <value>Blocklist</value>
+  </data>
+  <data name="BlocklistTabAuthors" xml:space="preserve">
+    <value>Authors</value>
+  </data>
+  <data name="BlocklistTabKeywords" xml:space="preserve">
+    <value>Keywords</value>
+  </data>
+  <data name="BlocklistPolicyTitle.Text" xml:space="preserve">
+    <value>Display Policy</value>
+  </data>
+  <data name="BlocklistGlobalScopeBadge.Text" xml:space="preserve">
+    <value>Global</value>
+  </data>
+  <data name="BlocklistPolicyBlur.Content" xml:space="preserve">
+    <value>Blur Covers</value>
+  </data>
+  <data name="BlocklistPolicyHide.Content" xml:space="preserve">
+    <value>Hide Mods</value>
+  </data>
+  <data name="BlocklistAuthorInput.PlaceholderText" xml:space="preserve">
+    <value>Author name or GameBanana profile URL...</value>
+  </data>
+  <data name="BlocklistKeywordInput.PlaceholderText" xml:space="preserve">
+    <value>Title or tag keywords (comma-separated)...</value>
+  </data>
+  <data name="BlocklistAddBtn.Content" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="BlocklistAuthorsEmptyHint.Text" xml:space="preserve">
+    <value>No blocked authors yet. Right-click a mod card to block quickly.</value>
+  </data>
+  <data name="BlocklistKeywordsEmptyHint.Text" xml:space="preserve">
+    <value>No blocked keywords yet. Matches mod titles and tags (case-insensitive).</value>
+  </data>
+  <data name="BlocklistClearAuthorsBtn.Content" xml:space="preserve">
+    <value>Clear Authors</value>
+  </data>
+  <data name="BlocklistClearKeywordsBtn.Content" xml:space="preserve">
+    <value>Clear Keywords</value>
+  </data>
+  <data name="BlocklistClearAuthorsConfirmText.Text" xml:space="preserve">
+    <value>Remove all blocked authors from the global blocklist?</value>
+  </data>
+  <data name="BlocklistClearKeywordsConfirmText.Text" xml:space="preserve">
+    <value>Remove all blocked keywords from the global blocklist?</value>
+  </data>
+  <data name="BlocklistConfirmClearBtn.Content" xml:space="preserve">
+    <value>Confirm Clear</value>
+  </data>
+  <data name="BlocklistAuthorByNameHint" xml:space="preserve">
+    <value>Matched by name</value>
+  </data>
+  <data name="BlockedBadgeText" xml:space="preserve">
+    <value>Blocked</value>
+  </data>
+  <data name="BlockAuthorBtn" xml:space="preserve">
+    <value>Block Author</value>
+  </data>
+  <data name="UnblockAuthorBtn" xml:space="preserve">
+    <value>Unblock</value>
+  </data>
+  <data name="BlockAuthorMenuFormat" xml:space="preserve">
+    <value>Block author "{0}"</value>
+  </data>
+  <data name="UnblockAuthorMenuFormat" xml:space="preserve">
+    <value>Unblock author "{0}"</value>
+  </data>
+  <data name="ManageBlocklistMenu" xml:space="preserve">
+    <value>Manage Blocklist...</value>
+  </data>
+  <data name="NotificationAuthorBlockedTitle" xml:space="preserve">
+    <value>Author blocked</value>
+  </data>
+  <data name="NotificationAuthorBlockedMsg" xml:space="preserve">
+    <value>"{0}" has been added to the global store blocklist.</value>
+  </data>
+  <data name="NotificationAuthorUnblockedTitle" xml:space="preserve">
+    <value>Author unblocked</value>
+  </data>
+  <data name="NotificationAuthorUnblockedMsg" xml:space="preserve">
+    <value>Removed "{0}" from the store blocklist.</value>
+  </data>
+  <data name="NoModsFoundTipDefault" xml:space="preserve">
+    <value>Try different keywords or browse categories</value>
+  </data>
+  <data name="NoModsFoundTipBlockedFormat" xml:space="preserve">
+    <value>Try different keywords or adjust your blocklist ({0} hidden)</value>
   </data>
 </root>

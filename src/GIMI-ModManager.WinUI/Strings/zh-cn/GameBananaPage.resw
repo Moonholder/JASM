@@ -128,13 +128,13 @@
     <value>已添加 GameBanana 任务</value>
   </data>
   <data name="PreferencesBtn.ToolTipService.ToolTip" xml:space="preserve">
-    <value>下载与安装设置</value>
+    <value>商店偏好与黑名单</value>
   </data>
   <data name="PreferencesBtn.AutomationProperties.Name" xml:space="preserve">
-    <value>下载与安装设置</value>
+    <value>商店偏好与黑名单</value>
   </data>
   <data name="PreferencesTitle.Text" xml:space="preserve">
-    <value>下载与安装偏好</value>
+    <value>商店偏好设置</value>
   </data>
   <data name="FallbackToOtherTitle.Text" xml:space="preserve">
     <value>分类未命中时回退至“其他”</value>
@@ -351,5 +351,98 @@
   </data>
   <data name="GbUpdateWindow_IgnoreAndCloseBtn.ToolTipService.ToolTip" xml:space="preserve">
     <value>忽略此更新并关闭窗口</value>
+  </data>
+  <data name="PrefsTabDownload.Content" xml:space="preserve">
+    <value>下载与安装</value>
+  </data>
+  <data name="PrefsTabBlocklist" xml:space="preserve">
+    <value>显示黑名单</value>
+  </data>
+  <data name="BlocklistTabAuthors" xml:space="preserve">
+    <value>作者</value>
+  </data>
+  <data name="BlocklistTabKeywords" xml:space="preserve">
+    <value>关键词</value>
+  </data>
+  <data name="BlocklistPolicyTitle.Text" xml:space="preserve">
+    <value>显示策略</value>
+  </data>
+  <data name="BlocklistGlobalScopeBadge.Text" xml:space="preserve">
+    <value>全局生效</value>
+  </data>
+  <data name="BlocklistPolicyBlur.Content" xml:space="preserve">
+    <value>模糊封面</value>
+  </data>
+  <data name="BlocklistPolicyHide.Content" xml:space="preserve">
+    <value>隐藏模组</value>
+  </data>
+  <data name="BlocklistAuthorInput.PlaceholderText" xml:space="preserve">
+    <value>作者名称或 GameBanana 主页链接...</value>
+  </data>
+  <data name="BlocklistKeywordInput.PlaceholderText" xml:space="preserve">
+    <value>标题或标签关键词（逗号分隔）...</value>
+  </data>
+  <data name="BlocklistAddBtn.Content" xml:space="preserve">
+    <value>添加</value>
+  </data>
+  <data name="BlocklistAuthorsEmptyHint.Text" xml:space="preserve">
+    <value>暂无屏蔽作者，可在模组卡片上右键快速屏蔽</value>
+  </data>
+  <data name="BlocklistKeywordsEmptyHint.Text" xml:space="preserve">
+    <value>暂无屏蔽关键词，将匹配模组标题与标签（忽略大小写）</value>
+  </data>
+  <data name="BlocklistClearAuthorsBtn.Content" xml:space="preserve">
+    <value>清空作者</value>
+  </data>
+  <data name="BlocklistClearKeywordsBtn.Content" xml:space="preserve">
+    <value>清空关键词</value>
+  </data>
+  <data name="BlocklistClearAuthorsConfirmText.Text" xml:space="preserve">
+    <value>确认从全局黑名单中移除全部已屏蔽作者？</value>
+  </data>
+  <data name="BlocklistClearKeywordsConfirmText.Text" xml:space="preserve">
+    <value>确认从全局黑名单中移除全部屏蔽关键词？</value>
+  </data>
+  <data name="BlocklistConfirmClearBtn.Content" xml:space="preserve">
+    <value>确认清空</value>
+  </data>
+  <data name="BlocklistAuthorByNameHint" xml:space="preserve">
+    <value>按名称匹配</value>
+  </data>
+  <data name="BlockedBadgeText" xml:space="preserve">
+    <value>已屏蔽</value>
+  </data>
+  <data name="BlockAuthorBtn" xml:space="preserve">
+    <value>屏蔽作者</value>
+  </data>
+  <data name="UnblockAuthorBtn" xml:space="preserve">
+    <value>取消屏蔽</value>
+  </data>
+  <data name="BlockAuthorMenuFormat" xml:space="preserve">
+    <value>屏蔽作者 “{0}”</value>
+  </data>
+  <data name="UnblockAuthorMenuFormat" xml:space="preserve">
+    <value>取消屏蔽作者 “{0}”</value>
+  </data>
+  <data name="ManageBlocklistMenu" xml:space="preserve">
+    <value>管理显示黑名单...</value>
+  </data>
+  <data name="NotificationAuthorBlockedTitle" xml:space="preserve">
+    <value>已屏蔽作者</value>
+  </data>
+  <data name="NotificationAuthorBlockedMsg" xml:space="preserve">
+    <value>已将 “{0}” 加入全局商店黑名单</value>
+  </data>
+  <data name="NotificationAuthorUnblockedTitle" xml:space="preserve">
+    <value>已取消屏蔽</value>
+  </data>
+  <data name="NotificationAuthorUnblockedMsg" xml:space="preserve">
+    <value>已将 “{0}” 从商店黑名单移除</value>
+  </data>
+  <data name="NoModsFoundTipDefault" xml:space="preserve">
+    <value>请尝试更换关键词或选择其他分类</value>
+  </data>
+  <data name="NoModsFoundTipBlockedFormat" xml:space="preserve">
+    <value>请尝试更换关键词或调整黑名单（已隐藏 {0} 项）</value>
   </data>
 </root>

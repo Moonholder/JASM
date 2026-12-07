@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using CommunityToolkit.Mvvm.ComponentModel;
+using GIMI_ModManager.Core.Services.GameBanana.Models;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media.Imaging;
 
@@ -13,15 +14,36 @@ public partial class GbModDisplayItem : ObservableObject
     public string? ProfileUrl { get; init; }
     public string ThumbnailUrl { get; init; } = string.Empty;
     public string SfwThumbnailUrl { get; init; } = string.Empty;
+    public int AuthorId { get; init; }
     public string AuthorName { get; init; } = "Unknown";
     public string AuthorAvatarUrl { get; init; } = string.Empty;
+    public IReadOnlyList<string> Tags { get; init; } = Array.Empty<string>();
     public int LikeCount { get; init; }
     public int DownloadCount { get; init; }
     public int CommentCount { get; init; }
     public long DateAdded { get; init; }
     public long DateUpdated { get; init; }
-    [ObservableProperty] private bool _isNsfw;
-    [ObservableProperty] private GbNsfwDisplayPolicy _nsfwPolicy;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NsfwBlurBadgeVisible), nameof(IsNsfwBadgeVisible))]
+    private bool _isNsfw;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NsfwBlurBadgeVisible), nameof(IsNsfwBadgeVisible))]
+    private GbNsfwDisplayPolicy _nsfwPolicy;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(BlockedBlurBadgeVisible), nameof(CardContentOpacity))]
+    private bool _isBlocked;
+
+    [ObservableProperty] private bool _isAuthorBlocked;
+    [ObservableProperty] private bool _isKeywordBlocked;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(BlockedBlurBadgeVisible), nameof(CardContentOpacity))]
+    private GbBlocklistDisplayPolicy _blocklistPolicy = GbBlocklistDisplayPolicy.Blur;
+
+    [ObservableProperty] private string _blockedBadgeText = string.Empty;
 
     /// <summary>
     /// Small corner badge shown on blurred NSFW cards (Blur display policy).
@@ -34,6 +56,18 @@ public partial class GbModDisplayItem : ObservableObject
     /// Corner badge shown when NSFW content is fully revealed (Show policy).
     /// </summary>
     public Visibility IsNsfwBadgeVisible => IsNsfw && NsfwPolicy == GbNsfwDisplayPolicy.Show ? Visibility.Visible : Visibility.Collapsed;
+
+    public bool IsCoverBlurred =>
+        (IsBlocked && BlocklistPolicy == GbBlocklistDisplayPolicy.Blur) ||
+        (IsNsfw && NsfwPolicy == GbNsfwDisplayPolicy.Blur);
+
+    public Visibility BlockedBlurBadgeVisible => IsBlocked && BlocklistPolicy == GbBlocklistDisplayPolicy.Blur
+        ? Visibility.Visible
+        : Visibility.Collapsed;
+
+    public double CardContentOpacity => IsBlocked && BlocklistPolicy == GbBlocklistDisplayPolicy.Blur
+        ? 0.65
+        : 1.0;
 
     /// <summary>
     /// Type label to show on the card (empty for regular Mods).
@@ -55,7 +89,11 @@ public partial class GbModDisplayItem : ObservableObject
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicProperties, typeof(GbModDisplayItem))]
     public void LoadThumbnail()
     {
-        if (IsNsfw && NsfwPolicy == GbNsfwDisplayPolicy.Blur)
+        if (IsBlocked && BlocklistPolicy == GbBlocklistDisplayPolicy.Blur)
+        {
+            Helpers.RemoteImageLoader.LoadIntoBlurred(ThumbnailUrl, 120, img => ThumbnailImage = img, "_blur");
+        }
+        else if (IsNsfw && NsfwPolicy == GbNsfwDisplayPolicy.Blur)
         {
             if (!string.IsNullOrEmpty(SfwThumbnailUrl))
             {

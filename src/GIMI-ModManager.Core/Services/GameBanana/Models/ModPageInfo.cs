@@ -17,6 +17,7 @@ public class ModPageInfo
         ModId = apiModProfile.ModId.ToString();
         ModPageUrl = Uri.TryCreate(apiModProfile.ModPageUrl, UriKind.Absolute, out var modPageUrl) ? modPageUrl : null;
         ModName = apiModProfile.ModName;
+        AuthorId = apiModProfile.Author?.Id ?? 0;
         AuthorName = apiModProfile.Author?.AuthorName;
         AuthorAvatarUrl = apiModProfile.Author?.AvatarImageUrl;
         CategoryName = apiModProfile.Category?.Name;
@@ -79,6 +80,7 @@ public class ModPageInfo
     public string ModId { get; init; }
     public Uri? ModPageUrl { get; init; }
     public string? ModName { get; init; }
+    public int AuthorId { get; init; }
     public string? AuthorName { get; init; }
     public string? AuthorAvatarUrl { get; init; }
     public string? CategoryName { get; init; }
